@@ -3,9 +3,10 @@ description: >-
   The trusted deploy half of the per-PR preview pipeline, shared by its two call sites so they can
   never drift (the setup-workspace precedent): ui-preview.yml deploys same-repo PRs inline in the
   build job, and ui-preview-deploy.yml deploys fork PRs from the workflow_run trust boundary. It
-  validates a built dist bundle, writes the preview Wrangler config HERE (never taken from the PR --
-  a fork cannot control bindings, routes, or vars), uploads a 0%-traffic preview version (a
-  workers.dev URL; wrangler only uploads the bundle, it never executes it), and records the GitHub
+  validates a built and prerendered dist bundle, writes the preview Wrangler config HERE (never taken
+  from the PR -- a fork cannot control bindings, routes, or vars), uploads a 0%-traffic preview
+  version of the static site (a workers.dev URL serving dist/client as static assets; no Worker
+  script is uploaded, so nothing from the bundle ever executes on Cloudflare), and records the GitHub
   Deployment + success status that Reviewbot reads for the "after" screenshot. Callers must have
   Node available (actions/setup-node) before invoking, and keep their own failure()-gated step that
   records a `failure` deployment_status (that step is caller-specific: it must also catch failures
@@ -18,7 +19,7 @@ inputs:
     description: The PR head SHA the deployment record points at. Pass only GitHub-set values, never fork-supplied data.
     required: true
   dist-dir:
-    description: Path to the built UI bundle (server/ + client/), relative to the workspace.
+    description: Path to the built and prerendered UI bundle (client/ holds the static site), relative to the workspace.
     required: true
   cloudflare-api-token:
     description: Cloudflare API token with "Workers Scripts:Edit" on the account.
@@ -57,9 +58,9 @@ runs:
           printf '%s\n' "$symlinks"
           exit 1
         fi
-        # 2) Required SSR build structure (server worker entry + client assets dir).
-        test -f server/index.mjs || { echo "::error::bundle missing server/index.mjs"; exit 1; }
-        test -d client || { echo "::error::bundle missing client/ assets dir"; exit 1; }
+        # 2) Required static-site structure: the prerendered home page and the not-found page.
+        test -f client/index.html || { echo "::error::bundle missing client/index.html (not prerendered)"; exit 1; }
+        test -f client/404.html || { echo "::error::bundle missing client/404.html (not prerendered)"; exit 1; }
         # 3) Allowlist file extensions — fail on anything that isn't a normal web/build output (blocks
         #    smuggled scripts/binaries). A few extensionless CF asset files are explicitly permitted.
         #    `zip` covers any served static download the app might publish under public/downloads/ — a
@@ -77,27 +78,24 @@ runs:
           printf '%s\n' "$unexpected"
           exit 1
         fi
-        echo "Bundle validated: no symlinks, expected SSR structure, allowlisted file types only."
+        echo "Bundle validated: no symlinks, prerendered static site, allowlisted file types only."
 
     # The Wrangler config is written HERE (trusted) — never taken from the PR — so a fork cannot
-    # control bindings, routes, or vars. It points at the validated bundle. It deliberately OMITS the
-    # production custom-domain route: `wrangler versions upload` creates a 0%-traffic preview version
-    # (a workers.dev URL) and applies no routes, so the route is unused here — and omitting it
-    # guarantees that even a future switch to `wrangler deploy` could never point fork-built code at
+    # control bindings, routes, or vars. It is static assets only (no `main`), matching production's
+    # apps/loopover-ui/wrangler.jsonc, so the upload carries no Worker script at all. It deliberately
+    # OMITS the production custom-domain route: `wrangler versions upload` creates a 0%-traffic preview
+    # version (a workers.dev URL) and applies no routes, so the route is unused here — and omitting it
+    # guarantees that even a future switch to `wrangler deploy` could never point fork-built content at
     # the production domain. Do not add a `routes` block to this preview config.
     - name: Write trusted preview Wrangler config
       shell: bash
       run: |
-        cat > "${{ inputs.dist-dir }}/server/wrangler.preview.json" <<'JSON'
+        cat > "${{ inputs.dist-dir }}/wrangler.preview.json" <<'JSON'
         {
           "compatibility_date": "2026-05-28",
           "name": "loopover-ui",
           "workers_dev": true,
           "preview_urls": true,
-          "compatibility_flags": ["nodejs_compat"],
-          "placement": {
-            "mode": "smart"
-          },
           "logpush": false,
           "observability": {
             "enabled": false,
@@ -114,21 +112,11 @@ runs:
               "persist": false
             }
           },
-          "vars": {
-            "VITE_LOOPOVER_API_ORIGIN": "https://api.loopover.ai"
-          },
-          "main": "index.mjs",
           "assets": {
-            "binding": "ASSETS",
-            "directory": "../client"
-          },
-          "no_bundle": true,
-          "rules": [
-            {
-              "type": "ESModule",
-              "globs": ["**/*.mjs", "**/*.js"]
-            }
-          ]
+            "directory": "./client",
+            "html_handling": "auto-trailing-slash",
+            "not_found_handling": "404-page"
+          }
         }
         JSON
 
@@ -140,7 +128,7 @@ runs:
         CLOUDFLARE_ACCOUNT_ID: ${{ inputs.cloudflare-account-id }}
       run: |
         set -o pipefail
-        out=$(wrangler versions upload --config "${{ inputs.dist-dir }}/server/wrangler.preview.json" 2>&1 | tee /dev/stderr)
+        out=$(wrangler versions upload --config "${{ inputs.dist-dir }}/wrangler.preview.json" 2>&1 | tee /dev/stderr)
         # Take a workers.dev URL that belongs to the loopover-ui worker, so any other URL in the logs
         # (or a changed output format) can't be recorded as the preview by mistake. Tolerant of the
         # version-alias prefix (`<alias>-loopover-ui.<sub>.workers.dev`).

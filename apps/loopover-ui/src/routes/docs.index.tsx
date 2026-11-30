@@ -106,7 +106,7 @@ const AUDIENCES: Audience[] = [
     primary: { to: "/docs/beta-onboarding", label: "Beta onboarding" },
     links: [
       { to: "/docs/owner-checklist", label: "Onboarding checklist" },
-      { to: "/app/owner", label: "Owner console" },
+      { to: "/docs/label-policy", label: "Label policy" },
       { to: "/docs/privacy-security", label: "Privacy & security" },
       { to: "/docs/troubleshooting", label: "Troubleshooting" },
     ],
@@ -117,7 +117,7 @@ const AUDIENCES: Audience[] = [
     description: "Usage rollups, weekly value report, upstream drift across deployments.",
     primary: { to: "/docs/beta-onboarding", label: "Beta onboarding" },
     links: [
-      { to: "/app/operator", label: "Operator dashboard" },
+      { to: "/docs/self-hosting-operations", label: "Self-host operations" },
       { to: "/docs/upstream-drift", label: "Upstream drift" },
       { to: "/docs/troubleshooting", label: "Troubleshooting" },
     ],

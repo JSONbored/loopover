@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { Check, Copy } from "lucide-react";
 import { toast } from "sonner";
 
@@ -12,7 +12,6 @@ import { PrQuietCompare } from "@/components/site/home/pr-quiet-compare";
 import { NpmInstall } from "@/components/site/npm-install";
 import { ProofOfPowerStats } from "@/components/site/proof-of-power-stats";
 import { TrustStrip } from "@/components/site/trust-strip";
-import { describeApiStatus, pingHealth, useApiStatus } from "@/lib/api/status";
 import { MCP_PACKAGE_NAME, getLatestMcpVersion, useMcpPackageMetadata } from "@/lib/mcp-package";
 
 export const Route = createFileRoute("/")({
@@ -118,45 +117,13 @@ function Hero() {
 }
 
 function MetaStrip() {
-  const { status, lastCheckedAt, connection } = useApiStatus();
   const { data } = useMcpPackageMetadata();
-  const [now, setNow] = useState<number>(() => Date.now());
   const latestMcpVersion = getLatestMcpVersion(data);
-
-  useEffect(() => {
-    const t = window.setInterval(() => setNow(Date.now()), 30_000);
-    return () => window.clearInterval(t);
-  }, []);
-
-  const apiLabel =
-    connection === "offline"
-      ? "offline"
-      : status === "ok"
-        ? "healthy"
-        : status === "loading"
-          ? "checking…"
-          : status === "degraded"
-            ? "degraded"
-            : status === "timeout"
-              ? "timing out"
-              : status === "unreachable"
-                ? "unreachable"
-                : "unknown";
-
-  const freshness =
-    lastCheckedAt == null
-      ? "—"
-      : (() => {
-          const diff = Math.max(0, Math.floor((now - lastCheckedAt) / 1000));
-          if (diff < 60) return `${diff}s ago`;
-          if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-          return `${Math.floor(diff / 3600)}h ago`;
-        })();
 
   const items = [
     { k: "MCP package", v: `${MCP_PACKAGE_NAME} v${latestMcpVersion}` },
-    { k: "API", v: apiLabel },
-    { k: "Last checked", v: freshness },
+    { k: "License", v: "AGPL-3.0" },
+    { k: "Hosting", v: "self-hosted" },
     { k: "Upstream drift", v: "monitored" },
   ];
   return (
@@ -171,18 +138,6 @@ function MetaStrip() {
           </div>
         ))}
       </dl>
-      <div className="-mt-1 flex items-center justify-end pb-3">
-        <button
-          type="button"
-          onClick={() => {
-            void pingHealth(true);
-          }}
-          aria-label={`Recheck API. Current: ${describeApiStatus(status)}`}
-          className="rounded-token px-2 py-1 font-mono text-token-2xs uppercase tracking-wider text-muted-foreground transition-colors duration-150 hover:text-foreground focus-ring motion-reduce:transition-none"
-        >
-          Recheck →
-        </button>
-      </div>
     </div>
   );
 }
@@ -662,10 +617,10 @@ function ClosingCta() {
               Install MCP →
             </Link>
             <Link
-              to="/app"
+              to="/docs"
               className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-token border border-border bg-transparent px-4 text-token-sm font-medium text-foreground transition-colors duration-150 hover:bg-accent focus-ring motion-reduce:transition-none"
             >
-              Open workbench
+              Read the docs
             </Link>
           </div>
         </div>

@@ -78,8 +78,8 @@ describe("initAnalytics", () => {
 
     const [token, config] = mocks.init.mock.calls[0]!;
     expect(token).toBe(TOKEN);
-    // Proxied first-party through this origin, never posthog.com directly.
-    expect(config.api_host).toBe("/stats");
+    // PostHog's own ingest host: the static site has no first-party proxy to route through.
+    expect(config.api_host).toBe("https://us.i.posthog.com");
     expect(config.ui_host).toBe("https://us.posthog.com");
     // Pageviews are captured manually (the router subscription in __root.tsx) because an SPA's
     // auto-pageview only ever covers the first load...
@@ -97,12 +97,12 @@ describe("initAnalytics", () => {
 
   it("honors a VITE_POSTHOG_HOST override for local testing against a real host", async () => {
     vi.stubEnv("VITE_POSTHOG_PROJECT_TOKEN", TOKEN);
-    vi.stubEnv("VITE_POSTHOG_HOST", "https://us.i.posthog.com");
+    vi.stubEnv("VITE_POSTHOG_HOST", "https://eu.i.posthog.com");
 
     initAnalytics();
     await vi.waitFor(() => expect(mocks.init).toHaveBeenCalledTimes(1));
 
-    expect(mocks.init.mock.calls[0]![1].api_host).toBe("https://us.i.posthog.com");
+    expect(mocks.init.mock.calls[0]![1].api_host).toBe("https://eu.i.posthog.com");
   });
 
   it("honors a VITE_POSTHOG_UI_HOST override", async () => {

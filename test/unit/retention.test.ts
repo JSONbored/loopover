@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { createApp } from "../../src/api/routes";
 import { getDb } from "../../src/db/client";
 import { dedupeSignalSnapshots, pruneExpiredRecords, RETENTION_COMPOSITE_PK_TABLES, RETENTION_PK_COLUMN, RETENTION_POLICY, retentionCutoffIsoForTable, retentionDaysForTable } from "../../src/db/retention";
@@ -12,6 +12,17 @@ import { createTestEnv } from "../helpers/d1";
 
 const NOW = Date.parse("2026-06-13T00:00:00.000Z");
 const daysAgo = (n: number) => new Date(NOW - n * 86_400_000).toISOString();
+
+/** Pins the JS clock (Date only, timers stay real) to NOW for the rest of one test, for code under test that reads
+ *  the wall clock instead of taking a `nowMs`. Without it a fixture dated relative to NOW ages out of a window
+ *  measured from the day the suite happens to run. */
+function pinClockToNow(): void {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(NOW);
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+}
 
 async function seed(env: Env) {
   const db = getDb(env.DB);
@@ -733,6 +744,9 @@ describe("runRetentionPrune + processJob", () => {
   });
 
   it("processJob prune-retention deletes, dedupes signal_snapshots, and audits both", async () => {
+    // processJob prunes against the wall clock; the snapshots below are dated for NOW and are outside
+    // signal_snapshots' 90-day window of any later day, which would leave nothing to dedupe.
+    pinClockToNow();
     const env = createTestEnv();
     await seed(env);
     await insertSignalSnapshot(env, "s-1", "repo-culture-profile", "JSONbored/loopover", "2026-06-01T00:00:00.000Z");
@@ -1118,6 +1132,9 @@ describe("orb_signals fold-before-delete (#9783)", () => {
   });
 
   it("INVARIANT: maxPerTable caps one run, and the fleet number is exact at every intermediate point", async () => {
+    // computeFleetAnalytics windows on the wall clock; pinned to NOW, all 20 rows (181-200 days before NOW) sit
+    // inside its 365-day window, exactly as the prunes below (which take NOW) see them.
+    pinClockToNow();
     const env = createTestEnv();
     await bulkSignals(env, Array.from({ length: 20 }, (_, i) => ({ pr: `p${i}`, at: daysAgo(200 - i) })));
     const before = await computeFleetAnalytics(env, { windowDays: 365 });

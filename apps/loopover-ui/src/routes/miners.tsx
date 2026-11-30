@@ -211,8 +211,7 @@ function MinersPage() {
           <div>
             <h3 className="font-display text-token-xl font-semibold">Install the MCP and try it</h3>
             <p className="mt-1 text-token-sm text-muted-foreground">
-              Two commands, no PAT, no source upload. You can also explore the agent playground
-              first.
+              Two commands, no PAT, no source upload.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -224,10 +223,11 @@ function MinersPage() {
               Install <ArrowRight className="size-4" />
             </Link>
             <Link
-              to="/app/playground"
+              to="/docs/$slug"
+              params={{ slug: "miner-workflow" }}
               className="inline-flex items-center gap-2 rounded-token border border-border bg-transparent px-4 py-2 text-token-sm hover:border-foreground/30"
             >
-              Open playground
+              Miner workflow
             </Link>
           </div>
         </div>

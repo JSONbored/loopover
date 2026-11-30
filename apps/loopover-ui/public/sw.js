@@ -8,5 +8,5 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  event.waitUntil(self.clients.openWindow("/app"));
+  event.waitUntil(self.clients.openWindow("/"));
 });

@@ -3,11 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // #8389: `build()` runs at module-import time against the committed public/openapi.json, and neither it
 // nor slugify/extractPathParams/extractExample is exported. So the spec module is mocked with a small
 // hand-built fixture and openapi.ts is imported dynamically per test — the committed spec's real
-// contents drift with every API change and must never be what these assertions depend on. getApiOrigin
-// is mocked too so normalizeServers' rewrite is asserted against a fixed, deterministic origin.
-const FIXTURE_ORIGIN = "https://api.fixture.test";
-
-vi.mock("./api/origin", () => ({ getApiOrigin: () => FIXTURE_ORIGIN }));
+// contents drift with every API change and must never be what these assertions depend on.
 
 const RAW_SPEC = {
   info: { title: "Fixture API", version: "9.9.9", description: "Fixture description" },
@@ -153,8 +149,11 @@ describe("tag grouping (#8389)", () => {
 });
 
 describe("normalizeServers (#8389)", () => {
-  it("overwrites the first server's url with the live API origin, leaving later servers untouched", () => {
-    expect(mod.openapi.servers[0]).toEqual({ url: FIXTURE_ORIGIN, description: "Production" });
+  it("keeps the spec's own servers as documented, in order", () => {
+    expect(mod.openapi.servers[0]).toEqual({
+      url: "https://baked-in-at-generation-time.example",
+      description: "Production",
+    });
     expect(mod.openapi.servers[1]).toEqual({
       url: "https://second.example",
       description: "Secondary",

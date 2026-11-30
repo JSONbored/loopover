@@ -184,7 +184,7 @@ loopover-mcp init-client --print cursor`}
           <div>
             <h3 className="font-display text-token-xl font-semibold">Wire it into your client</h3>
             <p className="mt-1 text-token-sm text-muted-foreground">
-              Set up MCP in your editor, then explore each tool in the live playground.
+              Set up MCP in your editor, then browse each tool in the docs.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -196,10 +196,10 @@ loopover-mcp init-client --print cursor`}
               Client setup <ArrowRight className="size-4" />
             </Link>
             <Link
-              to="/app/playground"
+              to="/docs"
               className="inline-flex items-center gap-2 rounded-token border border-border bg-transparent px-4 py-2 text-token-sm hover:border-foreground/30"
             >
-              Open playground
+              Read the docs
             </Link>
           </div>
         </div>

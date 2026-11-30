@@ -18,11 +18,10 @@
 // unconfigured" guarantee every other telemetry integration in this app
 // provides.
 //
-// Proxied first-party through this origin (posthogApiHost() below, served by
-// lib/analytics-proxy.ts's handleAnalyticsProxy) rather than posthog.com
-// directly -- the same ad-blocker-resilience rationale the Umami proxy this
-// replaces already documented, and PostHog's own Cloudflare-proxy guide's
-// stated purpose.
+// Sent straight to PostHog's US ingest host (posthogApiHost() below). It used
+// to go through a first-party /stats proxy in this app's Worker, but
+// loopover.ai is now static assets with no Worker to run one, so the browser
+// talks to PostHog directly.
 //
 // Umami-parity audit (#8299's decommission gate -- PostHog must capture what
 // the old beacon did), checked against the removed beacon's actual payload
@@ -33,9 +32,8 @@
 //   - title: NOT a posthog-js default (it has no $title-equivalent the way it
 //     auto-attaches referrer/browser/os) -- added explicitly in
 //     `capturePageview` below, matching what the old beacon sent.
-//   - Geo: populated server-side from the real client IP, which
-//     analytics-proxy.ts forwards as `x-forwarded-for` -- the same mechanism
-//     that fed Umami's geo, unaffected by anything in this file.
+//   - Geo: populated server-side by PostHog from the client IP it receives
+//     directly -- unaffected by anything in this file.
 //   - DNT: the old beacon checked `navigator.doNotTrack === "1"` itself;
 //     `respect_dnt` below is posthog-js's own equivalent.
 //
@@ -50,8 +48,7 @@
 import type { PostHog } from "posthog-js";
 
 // Same VITE_*-prefixed build-time-injected convention as every other
-// client-exposed config in this app (see lib/config.server.ts's own header on
-// the split). A PostHog project token is a write-only ingest token and is safe
+// client-exposed config in this app. A PostHog project token is a write-only ingest token and is safe
 // to embed in client JS -- but it is injected at BUILD time by Vite, so it has
 // to be set as a build variable on the UI's deploy workflow, NOT as a runtime
 // Worker var/secret (setting it there silently leaves the bundle with no token
@@ -65,18 +62,15 @@ function posthogToken(): string | undefined {
   return (import.meta.env?.VITE_POSTHOG_PROJECT_TOKEN as string | undefined)?.trim() || undefined;
 }
 
-// First-party proxy prefix (lib/analytics-proxy.ts), never PostHog's own
-// domain directly. `/stats` is retained from the Umami proxy this replaces:
-// PostHog's own proxy guide warns that ad blockers pattern-match
-// "analytics"/"tracking"/"posthog"/"ph" in URLs even on a first-party origin,
-// and `/stats` is exactly the kind of unrelated-sounding prefix it recommends.
+// PostHog's US ingest host. A static site has no first-party proxy to route
+// through, so this is PostHog's own domain unless VITE_POSTHOG_HOST overrides it.
 function posthogApiHost(): string {
-  return (import.meta.env?.VITE_POSTHOG_HOST as string | undefined) || "/stats";
+  return (import.meta.env?.VITE_POSTHOG_HOST as string | undefined) || "https://us.i.posthog.com";
 }
 
 // Only used for the in-app toolbar's deep-link (an optional, admin-only
 // feature) -- never a tracking endpoint, so pointing this at PostHog's real
-// app domain rather than the proxy is correct and matches PostHog's own guide.
+// app domain rather than the ingest host is correct and matches PostHog's own guide.
 function posthogUiHost(): string {
   return (import.meta.env?.VITE_POSTHOG_UI_HOST as string | undefined) || "https://us.posthog.com";
 }

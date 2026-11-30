@@ -146,17 +146,6 @@ export function SiteHeader() {
               </div>
             )}
           </div>
-
-          {/* Promoted App pill */}
-          <Link
-            to="/app"
-            activeProps={{ className: "text-foreground" }}
-            inactiveProps={{ className: "text-foreground/90" }}
-            className="gradient-border ml-1 inline-flex items-center gap-1.5 rounded-token px-3 h-7 text-token-xs font-medium transition-all duration-150 motion-reduce:transition-none motion-reduce:hover:translate-y-0 hover:-translate-y-[1px] focus-ring"
-          >
-            <span className="size-1.5 rounded-full bg-mint shadow-[0_0_8px_var(--mint)]" />
-            App
-          </Link>
         </nav>
 
         <div className="ml-auto flex items-center gap-1.5">
@@ -178,7 +167,7 @@ export function SiteHeader() {
       {open && (
         <div className="border-t-hairline md:hidden">
           <nav className="mx-auto flex max-w-6xl flex-col px-4 py-2 sm:px-6">
-            {[...nav, { to: "/docs", label: "Docs" }, { to: "/app", label: "App" }].map((n) => (
+            {[...nav, { to: "/docs", label: "Docs" }].map((n) => (
               <Link
                 key={n.to}
                 to={n.to}

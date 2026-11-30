@@ -6,7 +6,7 @@ eyebrow: Repo owners
 
 LoopOver is **quiet by default**: it installs without posting comments or
 adding labels until you turn those surfaces on. This checklist is what to confirm first.
-Everything owner-only runs through the private API or the [owner console](/app/owner); readiness is reported as bands and statuses,
+Everything owner-only runs through the private API or the [owner console](/maintainers); readiness is reported as bands and statuses,
 never as a raw private number.
 
 Start by pulling your readiness report — it returns `ready` plus a list of
@@ -25,7 +25,7 @@ GET /v1/repos/:owner/:repo/gittensor-config-recommendation`}
 
 Confirm the repo is in the current LoopOver registry. If it is not, that is the first
 `blocker` in the readiness report and nothing else applies yet. Register and
-review from the [owner console](/app/owner).
+review from the [owner console](/maintainers).
 
 ## 2. Repo policy & config quality
 

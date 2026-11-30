@@ -1,14 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// #6811: app-shell.tsx registers its own "g <key>" handler for /app/* SPA navigation. This site-wide
-// handler used to fire alongside it unconditionally, racing a hard `window.location.assign` against the
-// SPA navigation on the same "g r" / "g a" keystrokes. Control the reported route via a mocked useLocation.
-const { useLocation } = vi.hoisted(() => ({ useLocation: vi.fn() }));
-vi.mock("@tanstack/react-router", () => ({
-  useLocation: () => useLocation(),
-}));
-
 import { KeyboardShortcutsDialog } from "./keyboard-shortcuts";
 
 function pressKeys(...keys: string[]) {
@@ -33,27 +25,7 @@ describe("KeyboardShortcutsDialog g-prefix navigation (#6811)", () => {
     vi.clearAllMocks();
   });
 
-  it("does not hard-navigate on 'g r' while an /app/* route is mounted", () => {
-    useLocation.mockReturnValue({ pathname: "/app/runs" });
-    render(<KeyboardShortcutsDialog />);
-
-    pressKeys("g", "r");
-
-    // AppShell's own handler owns this keystroke on /app/* routes; the site-wide handler must stay inert.
-    expect(assign).not.toHaveBeenCalled();
-  });
-
-  it("does not hard-navigate on 'g a' while an /app/* route is mounted", () => {
-    useLocation.mockReturnValue({ pathname: "/app/analytics" });
-    render(<KeyboardShortcutsDialog />);
-
-    pressKeys("g", "a");
-
-    expect(assign).not.toHaveBeenCalled();
-  });
-
-  it("still hard-navigates on 'g r' outside /app/*", () => {
-    useLocation.mockReturnValue({ pathname: "/docs" });
+  it("hard-navigates on 'g r' to the API reference", () => {
     render(<KeyboardShortcutsDialog />);
 
     pressKeys("g", "r");
@@ -61,23 +33,22 @@ describe("KeyboardShortcutsDialog g-prefix navigation (#6811)", () => {
     expect(assign).toHaveBeenCalledWith("/api");
   });
 
-  it("advertises the in-app destinations instead of the site-wide ones while on /app/*", () => {
-    useLocation.mockReturnValue({ pathname: "/app/runs" });
+  it("does nothing on a 'g <key>' sequence with no destination", () => {
     render(<KeyboardShortcutsDialog />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Open keyboard shortcuts" }));
+    pressKeys("g", "a");
 
-    expect(screen.getByText("Go to runs")).toBeTruthy();
-    expect(screen.queryByText("Go to API reference")).toBeNull();
+    expect(assign).not.toHaveBeenCalled();
   });
 
-  it("advertises the site-wide destinations outside /app/*", () => {
-    useLocation.mockReturnValue({ pathname: "/docs" });
+  it("advertises exactly the destinations the handler navigates to", () => {
     render(<KeyboardShortcutsDialog />);
 
     fireEvent.click(screen.getByRole("button", { name: "Open keyboard shortcuts" }));
 
+    expect(screen.getByText("Go home")).toBeTruthy();
+    expect(screen.getByText("Go to docs")).toBeTruthy();
     expect(screen.getByText("Go to API reference")).toBeTruthy();
-    expect(screen.queryByText("Go to runs")).toBeNull();
+    expect(screen.queryByText("Go to app")).toBeNull();
   });
 });

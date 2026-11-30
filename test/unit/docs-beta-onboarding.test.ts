@@ -38,7 +38,8 @@ describe("docs beta onboarding page", () => {
   it("documents repo owner readiness and config guidance", () => {
     expect(source).toMatch(/registration-readiness/);
     expect(source).toMatch(/gittensor-config-recommendation/);
-    expect(source).toMatch(/\/app\/owner/);
+    // The owner console was part of the retired /app dashboard; owner links now land on /maintainers.
+    expect(source).toMatch(/\]\(\/maintainers\)/);
   });
 
   it("documents operator usage, value, and drift reporting", () => {

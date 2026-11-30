@@ -7,7 +7,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -17,10 +17,6 @@ import { SiteHeader } from "@/components/site/site-header";
 import { SiteFooter } from "@/components/site/site-footer";
 import { BackToTop } from "@/components/site/back-to-top";
 import { Toaster } from "@/components/ui/sonner";
-import { ApiProgressBar } from "@/components/site/api-progress-bar";
-import { ApiStatusBanner } from "@/components/site/api-status-banner";
-import { useApiStatus } from "@/lib/api/status";
-import { toast } from "sonner";
 
 function NotFoundComponent() {
   return (
@@ -179,40 +175,13 @@ function RootComponent() {
           Skip to content
         </a>
         <SiteHeader />
-        <ApiStatusBanner />
-        <ApiProgressBar />
         <main id="main-content" className="flex-1">
           <Outlet />
         </main>
         <SiteFooter />
         <BackToTop />
-        <OfflineToastWatcher />
         <Toaster richColors closeButton position="bottom-right" />
       </div>
     </QueryClientProvider>
   );
-}
-
-function OfflineToastWatcher() {
-  const { connection } = useApiStatus();
-  const prev = useRef(connection);
-  useEffect(() => {
-    if (prev.current === connection) return; // skip mount toast
-    const wasOffline = prev.current === "offline";
-    prev.current = connection;
-    if (connection === "offline") {
-      toast.error("You're offline", {
-        id: "offline",
-        description: "Live API actions are paused until your connection returns.",
-        duration: Infinity,
-      });
-    } else if (wasOffline) {
-      toast.success("Back online", {
-        id: "offline",
-        description: "Re-checking API status now.",
-        duration: 2500,
-      });
-    }
-  }, [connection]);
-  return null;
 }

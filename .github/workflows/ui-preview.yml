@@ -84,14 +84,12 @@ jobs:
       # Without it this step failed with ERR_MODULE_NOT_FOUND on dist/public-api.js -- the contract was
       # never built here at all, only in the CI workflow's own steps.
       - name: Build UI
-        env:
-          VITE_LOOPOVER_API_ORIGIN: https://api.loopover.ai
-          # Preview-only: enables the synthetic demo session (useSession().signInPreview) so reviewbot can
-          # screenshot the authenticated /app/* dashboard via ?preview=1 instead of the sign-in wall. The
-          # production build (ui-deploy.yml) does NOT set this, so the escape hatch is dead-code-eliminated
-          # from prod. (#authed-route-preview)
-          VITE_PREVIEW: "1"
         run: npm run ui:kit:build && npx turbo run build --filter=@loopover/engine --filter=@loopover/contract && npm run ui:openapi && npx turbo run build --filter=@loopover/ui
+
+      # The site deploys as static assets only, so the preview is the prerendered pages too
+      # (apps/loopover-ui/scripts/prerender-static.ts) -- the same bytes production would serve.
+      - name: Prerender static pages
+        run: npm --workspace @loopover/ui run prerender
 
       # Deploys stay best-effort when the Cloudflare secrets aren't configured (Reviewbot shows
       # before-only) — mirrors ui-preview-deploy.yml's guard.
@@ -176,15 +174,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Same build as build-deploy above — see its comment for the turbo-filter rationale.
+      # Same build and prerender as build-deploy above — see its comments for the rationale.
       - name: Build UI
-        env:
-          VITE_LOOPOVER_API_ORIGIN: https://api.loopover.ai
-          VITE_PREVIEW: "1"
         run: npm run ui:kit:build && npx turbo run build --filter=@loopover/engine --filter=@loopover/contract && npm run ui:openapi && npx turbo run build --filter=@loopover/ui
 
+      - name: Prerender static pages
+        run: npm --workspace @loopover/ui run prerender
+
       # The trusted deploy workflow downloads this by name + run-id. It contains only the built bundle
-      # (server/ + client/) — no secrets, no source needed downstream.
+      # (client/ is the prerendered static site; server/ is the build-time renderer) — no secrets, no
+      # source needed downstream.
       - name: Upload built UI artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:

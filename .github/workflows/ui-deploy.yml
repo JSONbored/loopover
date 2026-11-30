@@ -1,6 +1,26 @@
-name: Validate UI Worker
+name: Deploy UI
+
+# loopover.ai is a static site: Cloudflare Workers static assets with no Worker script
+# (apps/loopover-ui/wrangler.jsonc has no `main`), so serving it runs no code and costs nothing on the
+# Workers Free plan. This builds the TanStack Start app, renders every page to HTML through the built Worker
+# (apps/loopover-ui/scripts/prerender-static.ts) and, on main, deploys dist/client. Pull requests run the
+# same build and prerender without deploying, so a page that stops rendering, or a link to a page that no
+# longer exists, fails before merge.
 
 on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "apps/loopover-ui/**"
+      - "packages/loopover-ui-kit/**"
+      - ".github/workflows/ui-deploy.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "apps/loopover-ui/**"
+      - "packages/loopover-ui-kit/**"
+      - ".github/workflows/ui-deploy.yml"
   workflow_dispatch:
 
 permissions:
@@ -11,10 +31,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  validate:
-    name: Validate frontend
+  deploy:
+    name: Build, prerender and deploy
+    if: ${{ github.event.pull_request.draft != true }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -30,21 +51,36 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # `npm run ui:build` also regenerates apps/loopover-ui/public/openapi.json, but `ui:openapi:check`
-      # just verified the committed spec is already byte-identical to what regenerating it would produce
-      # -- run ui:build's other two steps directly instead of the aggregate script, skipping that redundant
-      # regen (mirrors the same fix in .github/workflows/ci.yml's "UI build" step).
-      - name: Validate frontend
+      # The committed public/openapi.json is what the API reference renders; ci.yml's OpenAPI drift check
+      # proves it current, so this publishes it as it is rather than regenerating it.
+      - name: Build UI
         env:
-          VITE_LOOPOVER_API_ORIGIN: https://api.loopover.ai
-          # PostHog web analytics (#8293). Inline rather than a repo secret, for the same reason
-          # VITE_LOOPOVER_API_ORIGIN above is: this is a write-only ingest token that is embedded in
-          # the client bundle and therefore public by design -- a secret would add ceremony while
-          # protecting nothing.
+          # PostHog web analytics (#8293). Inline rather than a repo secret: this is a write-only ingest token
+          # that is embedded in the client bundle and therefore public by design -- a secret would add ceremony
+          # while protecting nothing.
           #
-          # It MUST be set here, at build time: Vite substitutes `import.meta.env.VITE_*` when the
-          # bundle is compiled, so setting this as a runtime Worker var/secret instead would leave
-          # the shipped bundle with no token and turn every capture into a silent no-op with zero
-          # errors anywhere.
+          # It MUST be set here, at build time: Vite substitutes `import.meta.env.VITE_*` when the bundle is
+          # compiled, and the static site has no runtime to read a variable from.
           VITE_POSTHOG_PROJECT_TOKEN: phc_DmhFq8vjWoXGzd27EFp3sCFL4ugqXftaXhdy4E9noUZU
-        run: npm run ui:openapi:check && npm run ui:lint && npm run ui:typecheck && npm --workspace @loopover/ui run build
+        run: npx turbo run build --filter=@loopover/ui
+
+      # Several `wrangler dev` instances run the built Worker in workerd while the script crawls every page
+      # into dist/client; any page that fails to render, or any internal link to a missing page, fails here.
+      - name: Prerender static pages
+        run: npm --workspace @loopover/ui run prerender
+
+      - name: Build output
+        shell: bash
+        run: |
+          du -sh apps/loopover-ui/dist/client
+          echo "static files: $(find apps/loopover-ui/dist/client -type f | wc -l)"
+          echo "prerendered pages: $(find apps/loopover-ui/dist/client -name '*.html' | wc -l)"
+          test -s apps/loopover-ui/dist/client/index.html
+          test -s apps/loopover-ui/dist/client/404.html
+
+      - name: Deploy loopover.ai
+        if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npm --workspace @loopover/ui run deploy:built

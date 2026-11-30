@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../../src/api/routes";
 import { createSessionForGitHubUser } from "../../src/auth/security";
 import { recordAuditEvent, upsertInstallation, upsertRepositoryFromGitHub } from "../../src/db/repositories";
@@ -26,8 +26,20 @@ async function seedOwnedRepo(env: Env, owner: string, name: string, installation
   await env.DB.prepare("UPDATE repositories SET is_registered = 1 WHERE full_name = ?").bind(`${owner}/${name}`).run();
 }
 
+// The fixtures below are stamped 2026-07-11T12:00Z, and the dashboard windows gate outcomes back from its own
+// wall-clock `generatedAt`. Pinning the clock (Date only, timers stay real) half an hour after them keeps them
+// inside the 30-day window whatever day the suite runs; sessions are issued and checked on the same clock.
+const FIXTURE_CLOCK = "2026-07-11T12:30:00.000Z";
+
 describe("GET /v1/app/maintainer-dashboard gateOutcomeBreakdown (#2203)", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(FIXTURE_CLOCK));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
 
   it("surfaces repo-scoped gate-outcome counts on qualityDashboard for an owner session", async () => {
     const app = createApp();

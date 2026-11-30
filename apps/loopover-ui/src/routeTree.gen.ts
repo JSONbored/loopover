@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AgentsRouteImport } from './routes/agents'
 import { Route as ApiRouteImport } from './routes/api'
-import { Route as AppRouteImport } from './routes/app'
 import { Route as ChangelogRouteImport } from './routes/changelog'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as FairnessRouteImport } from './routes/fairness'
@@ -22,27 +21,10 @@ import { Route as MinersRouteImport } from './routes/miners'
 import { Route as RoadmapRouteImport } from './routes/roadmap'
 import { Route as ApiIndexRouteImport } from './routes/api.index'
 import { Route as ApiOpRouteImport } from './routes/api.$op'
-import { Route as AppIndexRouteImport } from './routes/app.index'
-import { Route as AppAnalyticsRouteImport } from './routes/app.analytics'
-import { Route as AppAuditRouteImport } from './routes/app.audit'
-import { Route as AppCommandsRouteImport } from './routes/app.commands'
-import { Route as AppConfigGeneratorRouteImport } from './routes/app.config-generator'
-import { Route as AppDigestRouteImport } from './routes/app.digest'
-import { Route as AppMaintainerRouteImport } from './routes/app.maintainer'
-import { Route as AppMinerRouteImport } from './routes/app.miner'
-import { Route as AppOperatorRouteImport } from './routes/app.operator'
-import { Route as AppOwnerRouteImport } from './routes/app.owner'
-import { Route as AppPlaygroundRouteImport } from './routes/app.playground'
-import { Route as AppReposRouteImport } from './routes/app.repos'
-import { Route as AppRunsRouteImport } from './routes/app.runs'
-import { Route as AppWorkbenchRouteImport } from './routes/app.workbench'
 import { Route as DocsIndexRouteImport } from './routes/docs.index'
 import { Route as DocsSlugRouteImport } from './routes/docs.$slug'
-import { Route as DocsFumadocsSpikeApiReferenceRouteImport } from './routes/docs.fumadocs-spike-api-reference'
 import { Route as InstallIndexRouteImport } from './routes/install.index'
 import { Route as InstallPermissionsRouteImport } from './routes/install.permissions'
-import { Route as ProofOwnerRepoRouteImport } from './routes/proof.$owner.$repo'
-import { Route as ReposOwnerRepoQualityRouteImport } from './routes/repos.$owner.$repo.quality'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -57,11 +39,6 @@ const AgentsRoute = AgentsRouteImport.update({
 const ApiRoute = ApiRouteImport.update({
   id: '/api',
   path: '/api',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppRoute = AppRouteImport.update({
-  id: '/app',
-  path: '/app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ChangelogRoute = ChangelogRouteImport.update({
@@ -109,76 +86,6 @@ const ApiOpRoute = ApiOpRouteImport.update({
   path: '/$op',
   getParentRoute: () => ApiRoute,
 } as any)
-const AppIndexRoute = AppIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppAnalyticsRoute = AppAnalyticsRouteImport.update({
-  id: '/analytics',
-  path: '/analytics',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppAuditRoute = AppAuditRouteImport.update({
-  id: '/audit',
-  path: '/audit',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppCommandsRoute = AppCommandsRouteImport.update({
-  id: '/commands',
-  path: '/commands',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppConfigGeneratorRoute = AppConfigGeneratorRouteImport.update({
-  id: '/config-generator',
-  path: '/config-generator',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppDigestRoute = AppDigestRouteImport.update({
-  id: '/digest',
-  path: '/digest',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppMaintainerRoute = AppMaintainerRouteImport.update({
-  id: '/maintainer',
-  path: '/maintainer',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppMinerRoute = AppMinerRouteImport.update({
-  id: '/miner',
-  path: '/miner',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppOperatorRoute = AppOperatorRouteImport.update({
-  id: '/operator',
-  path: '/operator',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppOwnerRoute = AppOwnerRouteImport.update({
-  id: '/owner',
-  path: '/owner',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppPlaygroundRoute = AppPlaygroundRouteImport.update({
-  id: '/playground',
-  path: '/playground',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppReposRoute = AppReposRouteImport.update({
-  id: '/repos',
-  path: '/repos',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppRunsRoute = AppRunsRouteImport.update({
-  id: '/runs',
-  path: '/runs',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppWorkbenchRoute = AppWorkbenchRouteImport.update({
-  id: '/workbench',
-  path: '/workbench',
-  getParentRoute: () => AppRoute,
-} as any)
 const DocsIndexRoute = DocsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -189,12 +96,6 @@ const DocsSlugRoute = DocsSlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => DocsRoute,
 } as any)
-const DocsFumadocsSpikeApiReferenceRoute =
-  DocsFumadocsSpikeApiReferenceRouteImport.update({
-    id: '/fumadocs-spike-api-reference',
-    path: '/fumadocs-spike-api-reference',
-    getParentRoute: () => DocsRoute,
-  } as any)
 const InstallIndexRoute = InstallIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -205,22 +106,11 @@ const InstallPermissionsRoute = InstallPermissionsRouteImport.update({
   path: '/permissions',
   getParentRoute: () => InstallRoute,
 } as any)
-const ProofOwnerRepoRoute = ProofOwnerRepoRouteImport.update({
-  id: '/proof/$owner/$repo',
-  path: '/proof/$owner/$repo',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ReposOwnerRepoQualityRoute = ReposOwnerRepoQualityRouteImport.update({
-  id: '/repos/$owner/$repo/quality',
-  path: '/repos/$owner/$repo/quality',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/agents': typeof AgentsRoute
   '/api': typeof ApiRouteWithChildren
-  '/app': typeof AppRouteWithChildren
   '/changelog': typeof ChangelogRoute
   '/docs': typeof DocsRouteWithChildren
   '/fairness': typeof FairnessRoute
@@ -229,28 +119,11 @@ export interface FileRoutesByFullPath {
   '/miners': typeof MinersRoute
   '/roadmap': typeof RoadmapRoute
   '/api/$op': typeof ApiOpRoute
-  '/app/analytics': typeof AppAnalyticsRoute
-  '/app/audit': typeof AppAuditRoute
-  '/app/commands': typeof AppCommandsRoute
-  '/app/config-generator': typeof AppConfigGeneratorRoute
-  '/app/digest': typeof AppDigestRoute
-  '/app/maintainer': typeof AppMaintainerRoute
-  '/app/miner': typeof AppMinerRoute
-  '/app/operator': typeof AppOperatorRoute
-  '/app/owner': typeof AppOwnerRoute
-  '/app/playground': typeof AppPlaygroundRoute
-  '/app/repos': typeof AppReposRoute
-  '/app/runs': typeof AppRunsRoute
-  '/app/workbench': typeof AppWorkbenchRoute
   '/docs/$slug': typeof DocsSlugRoute
-  '/docs/fumadocs-spike-api-reference': typeof DocsFumadocsSpikeApiReferenceRoute
   '/install/permissions': typeof InstallPermissionsRoute
   '/api/': typeof ApiIndexRoute
-  '/app/': typeof AppIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/install/': typeof InstallIndexRoute
-  '/proof/$owner/$repo': typeof ProofOwnerRepoRoute
-  '/repos/$owner/$repo/quality': typeof ReposOwnerRepoQualityRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -261,35 +134,17 @@ export interface FileRoutesByTo {
   '/miners': typeof MinersRoute
   '/roadmap': typeof RoadmapRoute
   '/api/$op': typeof ApiOpRoute
-  '/app/analytics': typeof AppAnalyticsRoute
-  '/app/audit': typeof AppAuditRoute
-  '/app/commands': typeof AppCommandsRoute
-  '/app/config-generator': typeof AppConfigGeneratorRoute
-  '/app/digest': typeof AppDigestRoute
-  '/app/maintainer': typeof AppMaintainerRoute
-  '/app/miner': typeof AppMinerRoute
-  '/app/operator': typeof AppOperatorRoute
-  '/app/owner': typeof AppOwnerRoute
-  '/app/playground': typeof AppPlaygroundRoute
-  '/app/repos': typeof AppReposRoute
-  '/app/runs': typeof AppRunsRoute
-  '/app/workbench': typeof AppWorkbenchRoute
   '/docs/$slug': typeof DocsSlugRoute
-  '/docs/fumadocs-spike-api-reference': typeof DocsFumadocsSpikeApiReferenceRoute
   '/install/permissions': typeof InstallPermissionsRoute
   '/api': typeof ApiIndexRoute
-  '/app': typeof AppIndexRoute
   '/docs': typeof DocsIndexRoute
   '/install': typeof InstallIndexRoute
-  '/proof/$owner/$repo': typeof ProofOwnerRepoRoute
-  '/repos/$owner/$repo/quality': typeof ReposOwnerRepoQualityRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/agents': typeof AgentsRoute
   '/api': typeof ApiRouteWithChildren
-  '/app': typeof AppRouteWithChildren
   '/changelog': typeof ChangelogRoute
   '/docs': typeof DocsRouteWithChildren
   '/fairness': typeof FairnessRoute
@@ -298,28 +153,11 @@ export interface FileRoutesById {
   '/miners': typeof MinersRoute
   '/roadmap': typeof RoadmapRoute
   '/api/$op': typeof ApiOpRoute
-  '/app/analytics': typeof AppAnalyticsRoute
-  '/app/audit': typeof AppAuditRoute
-  '/app/commands': typeof AppCommandsRoute
-  '/app/config-generator': typeof AppConfigGeneratorRoute
-  '/app/digest': typeof AppDigestRoute
-  '/app/maintainer': typeof AppMaintainerRoute
-  '/app/miner': typeof AppMinerRoute
-  '/app/operator': typeof AppOperatorRoute
-  '/app/owner': typeof AppOwnerRoute
-  '/app/playground': typeof AppPlaygroundRoute
-  '/app/repos': typeof AppReposRoute
-  '/app/runs': typeof AppRunsRoute
-  '/app/workbench': typeof AppWorkbenchRoute
   '/docs/$slug': typeof DocsSlugRoute
-  '/docs/fumadocs-spike-api-reference': typeof DocsFumadocsSpikeApiReferenceRoute
   '/install/permissions': typeof InstallPermissionsRoute
   '/api/': typeof ApiIndexRoute
-  '/app/': typeof AppIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/install/': typeof InstallIndexRoute
-  '/proof/$owner/$repo': typeof ProofOwnerRepoRoute
-  '/repos/$owner/$repo/quality': typeof ReposOwnerRepoQualityRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -327,7 +165,6 @@ export interface FileRouteTypes {
     | '/'
     | '/agents'
     | '/api'
-    | '/app'
     | '/changelog'
     | '/docs'
     | '/fairness'
@@ -336,28 +173,11 @@ export interface FileRouteTypes {
     | '/miners'
     | '/roadmap'
     | '/api/$op'
-    | '/app/analytics'
-    | '/app/audit'
-    | '/app/commands'
-    | '/app/config-generator'
-    | '/app/digest'
-    | '/app/maintainer'
-    | '/app/miner'
-    | '/app/operator'
-    | '/app/owner'
-    | '/app/playground'
-    | '/app/repos'
-    | '/app/runs'
-    | '/app/workbench'
     | '/docs/$slug'
-    | '/docs/fumadocs-spike-api-reference'
     | '/install/permissions'
     | '/api/'
-    | '/app/'
     | '/docs/'
     | '/install/'
-    | '/proof/$owner/$repo'
-    | '/repos/$owner/$repo/quality'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -368,34 +188,16 @@ export interface FileRouteTypes {
     | '/miners'
     | '/roadmap'
     | '/api/$op'
-    | '/app/analytics'
-    | '/app/audit'
-    | '/app/commands'
-    | '/app/config-generator'
-    | '/app/digest'
-    | '/app/maintainer'
-    | '/app/miner'
-    | '/app/operator'
-    | '/app/owner'
-    | '/app/playground'
-    | '/app/repos'
-    | '/app/runs'
-    | '/app/workbench'
     | '/docs/$slug'
-    | '/docs/fumadocs-spike-api-reference'
     | '/install/permissions'
     | '/api'
-    | '/app'
     | '/docs'
     | '/install'
-    | '/proof/$owner/$repo'
-    | '/repos/$owner/$repo/quality'
   id:
     | '__root__'
     | '/'
     | '/agents'
     | '/api'
-    | '/app'
     | '/changelog'
     | '/docs'
     | '/fairness'
@@ -404,35 +206,17 @@ export interface FileRouteTypes {
     | '/miners'
     | '/roadmap'
     | '/api/$op'
-    | '/app/analytics'
-    | '/app/audit'
-    | '/app/commands'
-    | '/app/config-generator'
-    | '/app/digest'
-    | '/app/maintainer'
-    | '/app/miner'
-    | '/app/operator'
-    | '/app/owner'
-    | '/app/playground'
-    | '/app/repos'
-    | '/app/runs'
-    | '/app/workbench'
     | '/docs/$slug'
-    | '/docs/fumadocs-spike-api-reference'
     | '/install/permissions'
     | '/api/'
-    | '/app/'
     | '/docs/'
     | '/install/'
-    | '/proof/$owner/$repo'
-    | '/repos/$owner/$repo/quality'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AgentsRoute: typeof AgentsRoute
   ApiRoute: typeof ApiRouteWithChildren
-  AppRoute: typeof AppRouteWithChildren
   ChangelogRoute: typeof ChangelogRoute
   DocsRoute: typeof DocsRouteWithChildren
   FairnessRoute: typeof FairnessRoute
@@ -440,8 +224,6 @@ export interface RootRouteChildren {
   MaintainersRoute: typeof MaintainersRoute
   MinersRoute: typeof MinersRoute
   RoadmapRoute: typeof RoadmapRoute
-  ProofOwnerRepoRoute: typeof ProofOwnerRepoRoute
-  ReposOwnerRepoQualityRoute: typeof ReposOwnerRepoQualityRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -465,13 +247,6 @@ declare module '@tanstack/react-router' {
       path: '/api'
       fullPath: '/api'
       preLoaderRoute: typeof ApiRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app': {
-      id: '/app'
-      path: '/app'
-      fullPath: '/app'
-      preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/changelog': {
@@ -537,104 +312,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiOpRouteImport
       parentRoute: typeof ApiRoute
     }
-    '/app/': {
-      id: '/app/'
-      path: '/'
-      fullPath: '/app/'
-      preLoaderRoute: typeof AppIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/analytics': {
-      id: '/app/analytics'
-      path: '/analytics'
-      fullPath: '/app/analytics'
-      preLoaderRoute: typeof AppAnalyticsRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/audit': {
-      id: '/app/audit'
-      path: '/audit'
-      fullPath: '/app/audit'
-      preLoaderRoute: typeof AppAuditRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/commands': {
-      id: '/app/commands'
-      path: '/commands'
-      fullPath: '/app/commands'
-      preLoaderRoute: typeof AppCommandsRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/config-generator': {
-      id: '/app/config-generator'
-      path: '/config-generator'
-      fullPath: '/app/config-generator'
-      preLoaderRoute: typeof AppConfigGeneratorRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/digest': {
-      id: '/app/digest'
-      path: '/digest'
-      fullPath: '/app/digest'
-      preLoaderRoute: typeof AppDigestRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/maintainer': {
-      id: '/app/maintainer'
-      path: '/maintainer'
-      fullPath: '/app/maintainer'
-      preLoaderRoute: typeof AppMaintainerRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/miner': {
-      id: '/app/miner'
-      path: '/miner'
-      fullPath: '/app/miner'
-      preLoaderRoute: typeof AppMinerRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/operator': {
-      id: '/app/operator'
-      path: '/operator'
-      fullPath: '/app/operator'
-      preLoaderRoute: typeof AppOperatorRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/owner': {
-      id: '/app/owner'
-      path: '/owner'
-      fullPath: '/app/owner'
-      preLoaderRoute: typeof AppOwnerRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/playground': {
-      id: '/app/playground'
-      path: '/playground'
-      fullPath: '/app/playground'
-      preLoaderRoute: typeof AppPlaygroundRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/repos': {
-      id: '/app/repos'
-      path: '/repos'
-      fullPath: '/app/repos'
-      preLoaderRoute: typeof AppReposRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/runs': {
-      id: '/app/runs'
-      path: '/runs'
-      fullPath: '/app/runs'
-      preLoaderRoute: typeof AppRunsRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/workbench': {
-      id: '/app/workbench'
-      path: '/workbench'
-      fullPath: '/app/workbench'
-      preLoaderRoute: typeof AppWorkbenchRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/docs/': {
       id: '/docs/'
       path: '/'
@@ -647,13 +324,6 @@ declare module '@tanstack/react-router' {
       path: '/$slug'
       fullPath: '/docs/$slug'
       preLoaderRoute: typeof DocsSlugRouteImport
-      parentRoute: typeof DocsRoute
-    }
-    '/docs/fumadocs-spike-api-reference': {
-      id: '/docs/fumadocs-spike-api-reference'
-      path: '/fumadocs-spike-api-reference'
-      fullPath: '/docs/fumadocs-spike-api-reference'
-      preLoaderRoute: typeof DocsFumadocsSpikeApiReferenceRouteImport
       parentRoute: typeof DocsRoute
     }
     '/install/': {
@@ -670,20 +340,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InstallPermissionsRouteImport
       parentRoute: typeof InstallRoute
     }
-    '/proof/$owner/$repo': {
-      id: '/proof/$owner/$repo'
-      path: '/proof/$owner/$repo'
-      fullPath: '/proof/$owner/$repo'
-      preLoaderRoute: typeof ProofOwnerRepoRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/repos/$owner/$repo/quality': {
-      id: '/repos/$owner/$repo/quality'
-      path: '/repos/$owner/$repo/quality'
-      fullPath: '/repos/$owner/$repo/quality'
-      preLoaderRoute: typeof ReposOwnerRepoQualityRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -699,51 +355,13 @@ const ApiRouteChildren: ApiRouteChildren = {
 
 const ApiRouteWithChildren = ApiRoute._addFileChildren(ApiRouteChildren)
 
-interface AppRouteChildren {
-  AppAnalyticsRoute: typeof AppAnalyticsRoute
-  AppAuditRoute: typeof AppAuditRoute
-  AppCommandsRoute: typeof AppCommandsRoute
-  AppConfigGeneratorRoute: typeof AppConfigGeneratorRoute
-  AppDigestRoute: typeof AppDigestRoute
-  AppMaintainerRoute: typeof AppMaintainerRoute
-  AppMinerRoute: typeof AppMinerRoute
-  AppOperatorRoute: typeof AppOperatorRoute
-  AppOwnerRoute: typeof AppOwnerRoute
-  AppPlaygroundRoute: typeof AppPlaygroundRoute
-  AppReposRoute: typeof AppReposRoute
-  AppRunsRoute: typeof AppRunsRoute
-  AppWorkbenchRoute: typeof AppWorkbenchRoute
-  AppIndexRoute: typeof AppIndexRoute
-}
-
-const AppRouteChildren: AppRouteChildren = {
-  AppAnalyticsRoute: AppAnalyticsRoute,
-  AppAuditRoute: AppAuditRoute,
-  AppCommandsRoute: AppCommandsRoute,
-  AppConfigGeneratorRoute: AppConfigGeneratorRoute,
-  AppDigestRoute: AppDigestRoute,
-  AppMaintainerRoute: AppMaintainerRoute,
-  AppMinerRoute: AppMinerRoute,
-  AppOperatorRoute: AppOperatorRoute,
-  AppOwnerRoute: AppOwnerRoute,
-  AppPlaygroundRoute: AppPlaygroundRoute,
-  AppReposRoute: AppReposRoute,
-  AppRunsRoute: AppRunsRoute,
-  AppWorkbenchRoute: AppWorkbenchRoute,
-  AppIndexRoute: AppIndexRoute,
-}
-
-const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
-
 interface DocsRouteChildren {
   DocsSlugRoute: typeof DocsSlugRoute
-  DocsFumadocsSpikeApiReferenceRoute: typeof DocsFumadocsSpikeApiReferenceRoute
   DocsIndexRoute: typeof DocsIndexRoute
 }
 
 const DocsRouteChildren: DocsRouteChildren = {
   DocsSlugRoute: DocsSlugRoute,
-  DocsFumadocsSpikeApiReferenceRoute: DocsFumadocsSpikeApiReferenceRoute,
   DocsIndexRoute: DocsIndexRoute,
 }
 
@@ -766,7 +384,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AgentsRoute: AgentsRoute,
   ApiRoute: ApiRouteWithChildren,
-  AppRoute: AppRouteWithChildren,
   ChangelogRoute: ChangelogRoute,
   DocsRoute: DocsRouteWithChildren,
   FairnessRoute: FairnessRoute,
@@ -774,8 +391,6 @@ const rootRouteChildren: RootRouteChildren = {
   MaintainersRoute: MaintainersRoute,
   MinersRoute: MinersRoute,
   RoadmapRoute: RoadmapRoute,
-  ProofOwnerRepoRoute: ProofOwnerRepoRoute,
-  ReposOwnerRepoQualityRoute: ReposOwnerRepoQualityRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

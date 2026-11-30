@@ -5,11 +5,7 @@ import { describe, expect, it } from "vitest";
 // 4 call sites in 3 unrelated files with no shared token. These lock in the `bg-surface-code`
 // utility (backed by `--surface-code` in theme.css) as the one place that color is now defined.
 const THEME_CSS_PATH = "../../packages/loopover-ui-kit/src/theme.css";
-const CALL_SITES = [
-  "src/components/site/control-primitives.tsx",
-  "src/components/site/app-panels/maintainer-panel.tsx",
-  "src/components/site/api/try-it.tsx",
-];
+const CALL_SITES = ["src/components/site/control-primitives.tsx"];
 
 describe("surface-code design token (#6820)", () => {
   it("defines --surface-code once and maps it through @theme inline", () => {

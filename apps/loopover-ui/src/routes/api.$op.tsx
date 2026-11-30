@@ -4,7 +4,6 @@ import { ArrowLeft, ArrowRight, Lock } from "lucide-react";
 
 import { CodeBlock, Callout } from "@/components/site/primitives";
 import { MethodPill, StatusPill, BoundaryBadge } from "@/components/site/control-primitives";
-import { TryIt } from "@/components/site/api/try-it";
 import {
   findOperation,
   generateCurl,
@@ -349,16 +348,6 @@ function OperationPage() {
           <pre className="scrollbar-none overflow-x-auto p-4 font-mono text-[12px] leading-token-relaxed text-foreground/90">
             <code>{code}</code>
           </pre>
-        </div>
-
-        <div className="rounded-token border border-border bg-transparent p-4">
-          <div className="mb-2 font-mono text-token-2xs uppercase tracking-wider text-muted-foreground">
-            Try it
-          </div>
-          {/* Keyed on the operation so switching endpoints RESETS this panel's state (#9588). React's
-              documented way to reset state on an input change -- the effect it replaces cleared five
-              fields by hand and would silently miss any field added later. */}
-          <TryIt key={op.id} op={op} server={server} />
         </div>
 
         {!op.requiresAuth && (

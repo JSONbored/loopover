@@ -254,22 +254,25 @@ Frontend:
 
 Cloudflare/deploy:
 
-- Production UI deploys through the `loopover-ui` Cloudflare Worker on
-  `https://loopover.ai/`.
+- `https://loopover.ai/` is a static site: the `loopover-ui` Worker serves prerendered static assets
+  only (`apps/loopover-ui/wrangler.jsonc` has no `main`), so no Worker script runs per request.
+  `.github/workflows/ui-deploy.yml` builds the app, renders every page to HTML through the built
+  Worker (`npm --workspace @loopover/ui run prerender`, `apps/loopover-ui/scripts/prerender-static.ts`)
+  and deploys `dist/client` on main; pull requests run the same build and prerender without deploying.
+  Nothing on the site calls `api.loopover.ai`: anything that needs live data does not belong there.
 - Production API deploys through the `loopover-api` Cloudflare Worker on
   `https://api.loopover.ai/`.
-- Cloudflare Workers Builds owns automatic deployments from GitHub for BOTH workers (one connection
-  per worker, scoped by build-watch-paths). GitHub Actions are validation/fallback only — do not add
-  deploy workflows.
+- Cloudflare Workers Builds owns automatic deployments from GitHub for `loopover-api` (scoped by
+  build-watch-paths). Do not add other deploy workflows.
   - `loopover-api` deploy command: `npm run deploy:api` (applies pending D1 migrations, then
     `wrangler deploy`). `wrangler d1 migrations apply` is non-interactive in CI and only applies
     PENDING migrations, so schema + code stay in sync on every build. Recommended build-watch-paths —
     include: `src/**`, `wrangler.jsonc`, `migrations/**`, `package.json`, `package-lock.json`,
     `tsconfig*.json`, `drizzle.config.ts`; exclude: `apps/**`, `docs/**`, `**/*.md`.
-  - `loopover-ui` build command: `npm run build:cloudflare`. Scope its watch-paths to
-    `apps/loopover-ui/**` (note: the UI build runs `ui:openapi` off the API contract, so rebuild the
-    UI after API OpenAPI changes).
-- Do not re-add GitHub Pages or static-site deployment workflows.
+  - `loopover-ui`'s own Workers Builds connection is superseded by `ui-deploy.yml`. While it stays
+    connected, its build command must be `npm run build:cloudflare` (build, then prerender) and its
+    deploy command `npm run deploy:built`, which only ever publish the static site.
+- Do not re-add GitHub Pages.
 
 MCP:
 

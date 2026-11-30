@@ -2,51 +2,61 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// REGRESSION: docs-source.ts (now docs-source.server.ts) imports fumadocs-mdx's generated
-// `collections/server` module, which globs every content/docs/*.mdx file eagerly and depends
-// on Node's `path` module. Every docs.*.tsx route's loader used to import it directly --
-// TanStack Router route loaders run in the browser on client-side navigations, not just on
-// the server, so any in-app click into a docs page (not a hard reload) crashed with
-// "path.join is not a function" and rendered the router's error boundary. Fixed by moving the
-// fumadocs-mdx lookup behind a createServerFn (docs-source.functions.ts) so the client always
-// fetches the result over the wire instead of re-executing the server-only module itself.
+// loopover.ai is served as static assets with no Worker behind it, so nothing a page does after its
+// prerendered HTML loads may need a server: a client-side navigation into a docs page runs that route's
+// loader in the browser. The docs route used to resolve its frontmatter through a createServerFn
+// (docs-source.functions.ts), which on a static site turns every in-app click into a docs page into a
+// request no server answers. It now reads the frontmatter from the page's own compiled MDX chunk via
+// docsClientLoader, which works identically during the build-time prerender and in the browser.
 //
-// docs-source.server.ts isn't imported here: like miner-coding-agent-docs-data.test.ts and
-// docs.ams-observability-callout.test.tsx, actually evaluating fumadocs-mdx's generated
-// `collections/server` module needs the fumadocs-mdx Vite plugin (registered for the app build,
-// not this standalone vitest.config.ts), so this is a source-level drift guard instead.
+// Before that, the route imported fumadocs-mdx's `collections/server` directly, which globs every
+// content/docs/*.mdx file eagerly and needs Node's `path` -- in-app navigation crashed with
+// "path.join is not a function". Both regressions are guarded here at the source level: actually
+// evaluating fumadocs-mdx's generated modules needs its Vite plugin, which this vitest.config.ts does not
+// register.
 
-describe("docs.*.tsx routes never import docs-source(.server) directly", () => {
+describe("docs routes stay static-site safe", () => {
   const routesDir = join(process.cwd(), "src/routes");
-  const outOfScope = new Set([
-    "docs.fumadocs-spike-api-reference.tsx",
-    "docs.index.tsx",
-    "docs.tsx",
-  ]);
+  const outOfScope = new Set(["docs.index.tsx", "docs.tsx"]);
   const docsRouteFiles = readdirSync(routesDir).filter(
     (name) => name.startsWith("docs.") && name.endsWith(".tsx") && !name.endsWith(".test.tsx"),
   );
   const inScope = docsRouteFiles.filter((name) => !outOfScope.has(name));
 
   // #8151: the 49 per-page docs.<slug>.tsx files collapsed into one dynamic docs.$slug.tsx
-  // route, so this is now a shape assertion (exactly the dynamic route, nothing else) rather
+  // route, so this is a shape assertion (exactly the dynamic route, nothing else) rather
   // than a per-page count that had to be bumped on every new docs page.
   it("found exactly the single dynamic docs route, nothing else, in scope", () => {
     expect(inScope).toEqual(["docs.$slug.tsx"]);
   });
 
-  it.each(inScope)(
-    "%s: loads doc metadata via getDocPage, not docs-source.server directly",
-    (file) => {
-      const source = readFileSync(join(routesDir, file), "utf8");
-      expect(source, `${file} should import getDocPage from docs-source.functions`).toContain(
-        'import { getDocPage } from "@/lib/docs-source.functions";',
-      );
-      expect(
-        source,
-        `${file} must not import docs-source(.server) directly -- it would ship the ` +
-          "Node-only fumadocs-mdx lookup into the client bundle and crash on SPA navigation",
-      ).not.toMatch(/from ["']@\/lib\/docs-source(\.server)?["']/);
-    },
-  );
+  it.each(inScope)("%s: loads doc metadata from the compiled MDX chunk, not a server", (file) => {
+    const source = readFileSync(join(routesDir, file), "utf8");
+    expect(source, `${file} should read frontmatter through docsClientLoader`).toContain(
+      "docsClientLoader.preload(",
+    );
+    expect(
+      source,
+      `${file} must not call a server function -- the static site has no server to answer it`,
+    ).not.toMatch(/createServerFn|docs-source\.functions/);
+    expect(
+      source,
+      `${file} must not import collections/server -- it ships Node-only code into the client bundle`,
+    ).not.toMatch(/collections\/server|docs-source(\.server)?["']/);
+  });
+
+  it("no module in the app defines a server function", () => {
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) walk(path);
+        else if (/\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)) {
+          if (/\bcreateServerFn\b/.test(readFileSync(path, "utf8"))) offenders.push(path);
+        }
+      }
+    };
+    walk(join(process.cwd(), "src"));
+    expect(offenders).toEqual([]);
+  });
 });

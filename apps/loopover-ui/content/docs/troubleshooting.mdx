@@ -68,30 +68,3 @@ Re-run the appropriate `init-client` command and restart the editor. See
 
 Your LoopOver session expired. Run `loopover-mcp login` again. Static bearer
 tokens are not user-facing.
-
-## API status & offline mode [#api-status]
-
-The site continuously monitors the LoopOver API and surfaces problems through a banner under
-the header and a single deduped toast with a **Recheck** button.
-
-### You're offline [#offline]
-
-We detected your browser is offline (`navigator.onLine === false`). Live API
-actions in the API reference are paused. Reconnect and the site auto-rechecks
-`/health` within a few seconds.
-
-### API unreachable [#api-unreachable]
-
-`/health` couldn't be reached at all. This usually means a network problem
-between you and the API edge. Try the **Recheck** button in the banner, or run
-`curl https://api.loopover.ai/health` from your machine to confirm.
-
-### API timing out [#api-timeout]
-
-`/health` didn't respond within the 4-second probe window. The API may be slow or
-restarting. Retry — most timeouts resolve within a minute.
-
-### API degraded [#api-degraded]
-
-`/health` returned a non-2xx response. Some endpoints may still work; check the
-Roadmap for incident notes or wait for the recheck cycle to clear.

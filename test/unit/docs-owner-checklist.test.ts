@@ -51,7 +51,8 @@ describe("docs owner onboarding checklist page", () => {
   });
 
   it("links to the owner workflow and the public/private boundary", () => {
-    expect(source).toMatch(/\/app\/owner/);
+    // The owner console was part of the retired /app dashboard; owner links now land on /maintainers.
+    expect(source).toMatch(/\]\(\/maintainers\)/);
     expect(source).toMatch(/\/docs\/beta-onboarding/);
     expect(source).toMatch(/\/docs\/privacy-security/);
   });

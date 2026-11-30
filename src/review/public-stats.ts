@@ -435,7 +435,9 @@ export async function getPublicStats(
          LEFT JOIN pull_requests pr ON pr.repo_full_name = act.project AND pr.number = act.pr_number
         WHERE LOWER(act.project) IN (${inList})
         GROUP BY act.project`,
-      retentionCutoffIsoForTable("audit_events"),
+      // The caller's clock, like every other window here: without it the cutoff read the wall clock while the
+      // rest of the payload was computed for `nowMs`.
+      retentionCutoffIsoForTable("audit_events", nowMs),
       ...projects,
     ),
     safeAll<{ project: string; reversed: number }>(

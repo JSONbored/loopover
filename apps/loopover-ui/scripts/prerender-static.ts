@@ -43,7 +43,9 @@ const DEV_CONFIG = join(SERVER_DIR, "wrangler.prerender.json");
 
 const ORIGINS = Math.max(1, Number(process.env.PRERENDER_ORIGINS ?? 4));
 const PER_ORIGIN = 2; // in flight per workerd: one renders while the next request is parsed
-const BASE_PORT = 8787;
+// Far from 8787, the wrangler default the self-hosting docs quote, so a page that documents it is not read as one
+// that rendered the prerender's own origin into itself.
+const BASE_PORT = 47_870;
 const BASE_INSPECTOR_PORT = 9230;
 const READY_TIMEOUT_MS = 180_000;
 const NOT_FOUND_PROBE = "/__prerender-not-found__";

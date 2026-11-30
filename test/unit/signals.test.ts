@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { defaultRepositorySettings } from "../../src/db/repositories";
 import {
   buildBountyAdvisory,
@@ -1381,6 +1381,14 @@ describe("world-class backend signals", () => {
   });
 
   it("covers issue lifecycle, review intelligence, registry diffs, and maintainer forecast boundaries", () => {
+    // Lifecycle staleness (> 90 days) is measured from the wall clock. The fixtures describe the day after
+    // 2026-05-25 (their newest timestamp): issue #25 is a fresh open issue and the 2025-01-01 items are stale.
+    // Pinned (Date only), so #25 does not turn "stale" once the suite runs more than 90 days after it.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-05-26T00:00:00.000Z"));
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     const issueDiscoveryRepo: RepositoryRecord = {
       ...repo,
       registryConfig: { ...repo.registryConfig!, issueDiscoveryShare: 1, maintainerCut: 0 },

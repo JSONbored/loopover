@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../../src/api/routes";
 import { createTestEnv } from "../helpers/d1";
 import { clearPublicStatsManifestOverrideCacheForTest } from "../../src/review/public-stats";
@@ -8,6 +8,17 @@ import { contentDigest } from "../../src/review/decision-record";
 import { ORB_GATE_SUBJECT_ID, type EvalScoreRecord } from "../../src/review/eval-score-records";
 
 const NOW = Date.parse("2026-07-27T12:00:00.000Z");
+
+// Both public routes window rule precision and the eval corpus back from the wall clock, and every fixture in
+// this file is dated just before NOW. The clock is pinned there (Date only, timers stay real) for each test, or
+// the fixtures fall out of the 90-day window as the calendar moves and every record silently disappears.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(NOW);
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 async function seedConfirmedPrecisionData(env: Env): Promise<void> {
   const store = createSignalStore(env);

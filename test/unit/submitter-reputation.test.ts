@@ -188,12 +188,23 @@ describe("getSubmitterReputation / getSubmitterReputationAcrossInstall / listSub
     expect(seenSql.some((sql) => sql.includes("FROM review_audit") && sql.includes("pull_requests"))).toBe(true);
   });
 
+  // The ledger reads window pr_outcome rows against SQLite's own datetime('now') -- node:sqlite's real clock, which
+  // no fake timer reaches -- so a literal July 2026 timestamp ages out of the 90-day window as the calendar moves.
+  // Each fixture keeps its literal date, re-based so the fixtures' "today" (2026-07-12, the day after the newest
+  // of them) is the UTC day this suite was collected on: every gap between rows, and every row's place inside the
+  // window, is the same on whatever day the suite runs. Whole days, so a re-based timestamp stays at midnight like
+  // its literal and the julianday() differences the cohort read takes stay exact.
+  const DAY_MS = 86_400_000;
+  const FIXTURE_TODAY_MS = Date.parse("2026-07-12T00:00:00.000Z");
+  const REBASE_MS = Math.floor((Date.now() - FIXTURE_TODAY_MS) / DAY_MS) * DAY_MS;
+  const rebased = (iso: string): string => new Date(Date.parse(iso) + REBASE_MS).toISOString();
+
   async function seedPullRequest(env: Env, args: { repo: string; number: number; author: string; state?: string; mergedAt?: string | null; createdAt?: string; mergeAttemptCount?: number }): Promise<void> {
     await env.DB.prepare(
       `INSERT INTO pull_requests (repo_full_name, number, title, state, author_login, merged_at, created_at, merge_attempt_count)
        VALUES (?, ?, 't', ?, ?, ?, ?, ?)`,
     )
-      .bind(args.repo, args.number, args.state ?? (args.mergedAt ? "closed" : "open"), args.author, args.mergedAt ?? null, args.createdAt ?? "2026-07-01T00:00:00.000Z", args.mergeAttemptCount ?? 0)
+      .bind(args.repo, args.number, args.state ?? (args.mergedAt ? "closed" : "open"), args.author, args.mergedAt ?? null, args.createdAt ?? rebased("2026-07-01T00:00:00.000Z"), args.mergeAttemptCount ?? 0)
       .run();
   }
 
@@ -202,7 +213,7 @@ describe("getSubmitterReputation / getSubmitterReputationAcrossInstall / listSub
       `INSERT INTO review_audit (id, project, target_id, event_type, decision, source, summary, created_at)
        VALUES (?, ?, ?, 'gate_decision', ?, 'gittensory-native', ?, ?)`,
     )
-      .bind(`gd:${args.repo}#${args.number}:${Math.random()}`, args.repo, `${args.repo}#${args.number}`, args.decision, args.summary ?? null, args.createdAt ?? "2026-07-10T00:00:00.000Z")
+      .bind(`gd:${args.repo}#${args.number}:${Math.random()}`, args.repo, `${args.repo}#${args.number}`, args.decision, args.summary ?? null, args.createdAt ?? rebased("2026-07-10T00:00:00.000Z"))
       .run();
   }
 
@@ -211,18 +222,18 @@ describe("getSubmitterReputation / getSubmitterReputationAcrossInstall / listSub
       `INSERT INTO review_audit (id, project, target_id, event_type, decision, source, created_at)
        VALUES (?, ?, ?, 'pr_outcome', ?, 'gittensory-native', ?)`,
     )
-      .bind(`po:${args.repo}#${args.number}:${Math.random()}`, args.repo, `${args.repo}#${args.number}`, args.decision, args.createdAt ?? "2026-07-11T00:00:00.000Z")
+      .bind(`po:${args.repo}#${args.number}:${Math.random()}`, args.repo, `${args.repo}#${args.number}`, args.decision, args.createdAt ?? rebased("2026-07-11T00:00:00.000Z"))
       .run();
   }
 
   it("derives the quality signal from real review_audit pr_outcome rows joined to pull_requests", async () => {
     const env = createTestEnv();
     // 1 genuine decline + 7 merges for "farmer99" -- a healthy contributor, must NOT be 'low' (success guard).
-    await seedPullRequest(env, { repo: "acme/widgets", number: 1, author: "Farmer99", mergedAt: "2026-07-05T00:00:00.000Z" });
+    await seedPullRequest(env, { repo: "acme/widgets", number: 1, author: "Farmer99", mergedAt: rebased("2026-07-05T00:00:00.000Z") });
     await seedGateDecision(env, { repo: "acme/widgets", number: 1, decision: "merge" });
     await seedPrOutcome(env, { repo: "acme/widgets", number: 1, decision: "merged" });
     for (let n = 2; n <= 8; n++) {
-      await seedPullRequest(env, { repo: "acme/widgets", number: n, author: "farmer99", mergedAt: `2026-07-0${Math.min(n, 9)}T00:00:00.000Z` });
+      await seedPullRequest(env, { repo: "acme/widgets", number: n, author: "farmer99", mergedAt: rebased(`2026-07-0${Math.min(n, 9)}T00:00:00.000Z`) });
       await seedGateDecision(env, { repo: "acme/widgets", number: n, decision: "merge" });
       await seedPrOutcome(env, { repo: "acme/widgets", number: n, decision: "merged" });
     }
@@ -254,8 +265,8 @@ describe("getSubmitterReputation / getSubmitterReputationAcrossInstall / listSub
     await seedGateDecision(env, { repo: "acme/widgets", number: 1, decision: "close", summary: "dual_review_declined" });
     // Simulate the recordPrOutcome-vs-recordTerminalActionOutcome double-write race (#9136): an EARLIER
     // "closed" row and a LATER "merged" row for the SAME target. Only the latest should be counted.
-    await seedPrOutcome(env, { repo: "acme/widgets", number: 1, decision: "closed", createdAt: "2026-07-01T00:00:00.000Z" });
-    await seedPrOutcome(env, { repo: "acme/widgets", number: 1, decision: "merged", createdAt: "2026-07-02T00:00:00.000Z" });
+    await seedPrOutcome(env, { repo: "acme/widgets", number: 1, decision: "closed", createdAt: rebased("2026-07-01T00:00:00.000Z") });
+    await seedPrOutcome(env, { repo: "acme/widgets", number: 1, decision: "merged", createdAt: rebased("2026-07-02T00:00:00.000Z") });
 
     const rep = await getSubmitterReputation(env, "acme/widgets", "farmer99");
     // If both rows were counted, this would be sample=2 (merged=1, closed=1). Counting only the LATEST
@@ -280,7 +291,7 @@ describe("getSubmitterReputation / getSubmitterReputationAcrossInstall / listSub
 
   it("listSubmitterCohortRows groups real ledger rows by submitter with pull_requests-sourced merge timing", async () => {
     const env = createTestEnv();
-    await seedPullRequest(env, { repo: "acme/widgets", number: 1, author: "alice", mergedAt: "2026-07-02T00:00:00.000Z", createdAt: "2026-07-01T00:00:00.000Z", mergeAttemptCount: 2 });
+    await seedPullRequest(env, { repo: "acme/widgets", number: 1, author: "alice", mergedAt: rebased("2026-07-02T00:00:00.000Z"), createdAt: rebased("2026-07-01T00:00:00.000Z"), mergeAttemptCount: 2 });
     await seedGateDecision(env, { repo: "acme/widgets", number: 1, decision: "merge" });
     await seedPrOutcome(env, { repo: "acme/widgets", number: 1, decision: "merged" });
     await seedPullRequest(env, { repo: "acme/widgets", number: 2, author: "alice" });

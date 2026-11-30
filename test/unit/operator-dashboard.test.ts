@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   buildOperatorDashboardPayload,
   clampOperatorDashboardWindowDays,
@@ -284,6 +284,13 @@ describe("operator dashboard payload", () => {
   });
 
   it("wires computeFindingAcceptance into the dashboard's acceptance card shape (#1967/#5213)", async () => {
+    // The dashboard hands computeFindingAcceptance the wall clock. The rows below are dated 2026-06-10/11, so the
+    // clock is pinned (Date only) to the next day; otherwise they fall out of the 90-day window as the calendar moves.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-06-12T00:00:00.000Z"));
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     const env = createTestEnv();
     await env.DB.prepare(
       `INSERT INTO review_audit (id, project, target_id, event_type, decision, source, created_at) VALUES

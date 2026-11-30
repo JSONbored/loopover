@@ -2,7 +2,6 @@ import { Link } from "@tanstack/react-router";
 import { Github } from "lucide-react";
 
 import { LoopOverMark } from "./mark";
-import { HealthDot } from "./health-dot";
 
 // Docs entries carry a bare `docSlug` (resolved through the single dynamic /docs/$slug route, #8151)
 // instead of a `to` -- the two are rendered by different <Link> branches below since TanStack
@@ -73,7 +72,6 @@ export function SiteFooter() {
             >
               <Github className="size-4" />
             </a>
-            <HealthDot />
           </div>
         </div>
         {cols.map((c) => (

@@ -1,9 +1,8 @@
 import { Package, ExternalLink, ChevronDown } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 
 import { cn } from "@/lib/utils";
-import { notifyApiFailure, notifyApiRecovered } from "@/lib/api/request";
 import {
   MCP_PACKAGE_NAME,
   MCP_PACKAGE_NPM_URL,
@@ -14,25 +13,8 @@ import {
 
 export function McpVersionBadge({ className }: { className?: string }) {
   const [open, setOpen] = useState(false);
-  const { data, isError, isFetching, refetch } = useMcpPackageMetadata();
-
-  const wasError = useRef(false);
-  useEffect(() => {
-    if (isError && !isFetching) {
-      wasError.current = true;
-      notifyApiFailure({
-        label: "MCP package version",
-        kind: "network",
-        message: "Latest version from npm registry is unavailable.",
-        retry: async () => {
-          await refetch();
-        },
-      });
-    } else if (!isError && wasError.current && data) {
-      wasError.current = false;
-      notifyApiRecovered("MCP package version");
-    }
-  }, [isError, isFetching, data, refetch]);
+  // npm unreachable leaves the known-latest version showing, with a note in the dropdown below.
+  const { data, isError } = useMcpPackageMetadata();
 
   const latest = getLatestMcpVersion(data);
   const versions = getRecentMcpVersions(data);

@@ -1,0 +1,6 @@
+# loopover.ai is static (wrangler.jsonc has no Worker), so the retired dashboard and the live proof and
+# repo-quality pages land on the home page instead of the 404 page.
+/app / 302
+/app/* / 302
+/proof/* / 302
+/repos/* / 302

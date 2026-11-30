@@ -226,10 +226,11 @@ GET /v1/repos/:owner/:repo/registration-readiness`}
           </div>
           <div className="flex flex-wrap gap-2">
             <Link
-              to="/app/maintainer"
+              to="/docs/$slug"
+              params={{ slug: "maintainer-workflow" }}
               className="inline-flex items-center gap-2 rounded-token bg-mint px-4 py-2 text-token-sm font-medium text-primary-foreground transition-[filter,transform] duration-150 hover:brightness-110 active:scale-[0.98] focus-ring motion-reduce:transition-none motion-reduce:active:scale-100"
             >
-              Open the preview <ArrowRight className="size-4" />
+              Open the walkthrough <ArrowRight className="size-4" />
             </Link>
             <Link
               to="/docs/$slug"

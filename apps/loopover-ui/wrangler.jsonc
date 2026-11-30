@@ -1,12 +1,19 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "loopover-ui",
+  // Static assets only: there is no `main`, so Cloudflare serves dist/client from its asset store and never
+  // invokes a Worker script -- no per-request CPU, nothing billed on the Workers Free plan. CI builds the
+  // TanStack Start app, renders every page to HTML through the built Worker (scripts/prerender-static.ts),
+  // then deploys this config (.github/workflows/ui-deploy.yml).
   "workers_dev": true,
   "preview_urls": true,
   "compatibility_date": "2026-05-28",
-  "compatibility_flags": ["nodejs_compat"],
-  "placement": {
-    "mode": "smart",
+  "assets": {
+    "directory": "./dist/client",
+    // /a is served from a.html with no redirect; / from index.html.
+    "html_handling": "auto-trailing-slash",
+    // Unknown paths get the prerendered 404.html with a 404 status.
+    "not_found_handling": "404-page",
   },
   "logpush": false,
   "observability": {
@@ -23,9 +30,6 @@
       "head_sampling_rate": 0,
       "persist": false,
     },
-  },
-  "vars": {
-    "VITE_LOOPOVER_API_ORIGIN": "https://api.loopover.ai",
   },
   "routes": [
     // LoopOver rebrand (issue #4762): full cutover, loopover.ai only.

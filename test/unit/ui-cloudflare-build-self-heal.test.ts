@@ -23,7 +23,11 @@ describe("apps/loopover-ui's Cloudflare build stays self-sufficient (#6642)", ()
     const script = pkg.scripts["build:cloudflare"];
     expect(script).toBeTypeOf("string");
     // Order matters: the root install must happen BEFORE ui:build, so build:cloudflare is
-    // self-sufficient regardless of what Cloudflare's own root-scoped install step already did.
-    expect(script).toMatch(/^npm --prefix \.\.\/\.\. ci\s*&&\s*npm --prefix \.\.\/\.\. run ui:build$/);
+    // self-sufficient regardless of what Cloudflare's own root-scoped install step already did. The
+    // prerender comes last: the site is deployed as static assets, so a build without its rendered pages
+    // would publish a site with no HTML.
+    expect(script).toMatch(
+      /^npm --prefix \.\.\/\.\. ci\s*&&\s*npm --prefix \.\.\/\.\. run ui:build\s*&&\s*npm run prerender$/,
+    );
   });
 });

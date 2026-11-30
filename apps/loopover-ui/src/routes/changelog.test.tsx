@@ -1,16 +1,15 @@
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
 // #6822: changelog.tsx hand-rolled its loading/error branches (no role="status"/role="alert", no retry).
-// This mirrors github-stats-chip.test.tsx's QueryClientProvider + mocked apiFetch harness.
-const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }));
-vi.mock("@/lib/api/request", () => ({
-  apiFetch: (...args: unknown[]) => apiFetch(...args),
-  notifyApiFailure: vi.fn(),
-  notifyApiRecovered: vi.fn(),
-}));
+// The page reads the public npm registry straight from the browser, so the harness stubs global fetch.
+const fetchMock = vi.fn();
+
+function npmResponse(status: number, body: unknown = {}) {
+  return { ok: status >= 200 && status < 300, status, statusText: "", json: async () => body };
+}
 
 import { Changelog } from "@/routes/changelog";
 
@@ -29,12 +28,17 @@ const NPM_METADATA = {
 };
 
 describe("Changelog (#6822)", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
   afterEach(() => {
-    apiFetch.mockReset();
+    fetchMock.mockReset();
+    vi.unstubAllGlobals();
   });
 
   it("renders an accessible loading state (role=status), not the old plain text", async () => {
-    apiFetch.mockReturnValue(new Promise(() => {})); // never resolves -- stays in the loading state
+    fetchMock.mockReturnValue(new Promise(() => {})); // never resolves -- stays in the loading state
     renderWithClient(<Changelog />);
 
     expect(screen.getByRole("status")).toBeTruthy();
@@ -42,13 +46,7 @@ describe("Changelog (#6822)", () => {
   });
 
   it("renders an accessible error state (role=alert) with a retry action that refetches, instead of the old dead-end text", async () => {
-    apiFetch.mockResolvedValue({
-      ok: false,
-      kind: "http",
-      status: 503,
-      message: "npm_registry_unavailable",
-      durationMs: 20,
-    });
+    fetchMock.mockResolvedValue(npmResponse(503));
     renderWithClient(<Changelog />);
 
     // useMcpPackageMetadata hardcodes retry: 1, which wins over this QueryClient's own retry: false default,
@@ -56,7 +54,7 @@ describe("Changelog (#6822)", () => {
     await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy(), { timeout: 5000 });
     expect(screen.getByText("Could not reach the npm registry")).toBeTruthy();
 
-    apiFetch.mockResolvedValueOnce({ ok: true, data: NPM_METADATA, status: 200, durationMs: 20 });
+    fetchMock.mockResolvedValueOnce(npmResponse(200, NPM_METADATA));
     fireEvent.click(screen.getByRole("button", { name: /try again/i }));
 
     // Each version renders twice (main list card + the sticky sidebar TOC, always in the DOM regardless
@@ -66,7 +64,7 @@ describe("Changelog (#6822)", () => {
   });
 
   it("renders the version list once the npm metadata loads", async () => {
-    apiFetch.mockResolvedValue({ ok: true, data: NPM_METADATA, status: 200, durationMs: 20 });
+    fetchMock.mockResolvedValue(npmResponse(200, NPM_METADATA));
     renderWithClient(<Changelog />);
 
     await waitFor(() => expect(screen.getAllByText("v1.1.0").length).toBeGreaterThan(0));

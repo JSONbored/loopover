@@ -1,0 +1,291 @@
+{
+  "generatedAt": "2026-11-30T12:32:22.889Z",
+  "updatedAt": "2026-11-30T12:32:22.889Z",
+  "totals": {
+    "handled": 14997,
+    "merged": 11493,
+    "closed": 3504,
+    "commented": 0,
+    "ignored": 0,
+    "manual": 0,
+    "error": 0,
+    "reversed": 0,
+    "reviewed": 14997,
+    "filteredPct": 23.4,
+    "accuracyPct": null,
+    "accuracyWindowDays": 90,
+    "minutesSaved": 299940
+  },
+  "weekly": {
+    "reviewed": 0,
+    "merged": 0
+  },
+  "byProject": [
+    {
+      "project": "JSONbored/awesome-claude",
+      "reviewed": 2377,
+      "merged": 1752,
+      "closed": 625,
+      "accuracyPct": null
+    },
+    {
+      "project": "JSONbored/metagraphed",
+      "reviewed": 602,
+      "merged": 356,
+      "closed": 246,
+      "accuracyPct": null
+    },
+    {
+      "project": "JSONbored/gittensory",
+      "reviewed": 508,
+      "merged": 412,
+      "closed": 96,
+      "accuracyPct": null
+    }
+  ],
+  "fleetAccuracy": {
+    "accuracyPct": null,
+    "accuracyCiPct": null,
+    "mergePrecisionPct": null,
+    "mergePrecisionCiPct": null,
+    "closePrecisionPct": null,
+    "closePrecisionCiPct": null,
+    "coveragePct": null,
+    "decidedCount": 0,
+    "guaranteed": {
+      "close": null,
+      "merge": null
+    },
+    "instanceCount": 0,
+    "basis": "single_instance_self_report",
+    "windowDays": 90,
+    "gamingFlagsCaught": null
+  },
+  "accuracyTrend": [
+    {
+      "weekStart": "2026-10-12",
+      "merged": null,
+      "closed": null,
+      "reversed": null,
+      "accuracyPct": null
+    },
+    {
+      "weekStart": "2026-10-19",
+      "merged": null,
+      "closed": null,
+      "reversed": null,
+      "accuracyPct": null
+    },
+    {
+      "weekStart": "2026-10-26",
+      "merged": null,
+      "closed": null,
+      "reversed": null,
+      "accuracyPct": null
+    },
+    {
+      "weekStart": "2026-11-02",
+      "merged": null,
+      "closed": null,
+      "reversed": null,
+      "accuracyPct": null
+    },
+    {
+      "weekStart": "2026-11-09",
+      "merged": null,
+      "closed": null,
+      "reversed": null,
+      "accuracyPct": null
+    },
+    {
+      "weekStart": "2026-11-16",
+      "merged": null,
+      "closed": null,
+      "reversed": null,
+      "accuracyPct": null
+    },
+    {
+      "weekStart": "2026-11-23",
+      "merged": null,
+      "closed": null,
+      "reversed": null,
+      "accuracyPct": null
+    },
+    {
+      "weekStart": "2026-11-30",
+      "merged": null,
+      "closed": null,
+      "reversed": null,
+      "accuracyPct": null
+    }
+  ],
+  "fleetAccuracyTrend": [
+    {
+      "weekStart": "2026-10-12",
+      "verdicts": null,
+      "accuracyPct": null
+    },
+    {
+      "weekStart": "2026-10-19",
+      "verdicts": null,
+      "accuracyPct": null
+    },
+    {
+      "weekStart": "2026-10-26",
+      "verdicts": null,
+      "accuracyPct": null
+    },
+    {
+      "weekStart": "2026-11-02",
+      "verdicts": null,
+      "accuracyPct": null
+    },
+    {
+      "weekStart": "2026-11-09",
+      "verdicts": null,
+      "accuracyPct": null
+    },
+    {
+      "weekStart": "2026-11-16",
+      "verdicts": null,
+      "accuracyPct": null
+    },
+    {
+      "weekStart": "2026-11-23",
+      "verdicts": null,
+      "accuracyPct": null
+    },
+    {
+      "weekStart": "2026-11-30",
+      "verdicts": null,
+      "accuracyPct": null
+    }
+  ],
+  "reuseRateTrend": [
+    {
+      "weekStart": "2026-10-12",
+      "hits": 0,
+      "misses": 0,
+      "reuseRatePct": null
+    },
+    {
+      "weekStart": "2026-10-19",
+      "hits": 0,
+      "misses": 0,
+      "reuseRatePct": null
+    },
+    {
+      "weekStart": "2026-10-26",
+      "hits": 0,
+      "misses": 0,
+      "reuseRatePct": null
+    },
+    {
+      "weekStart": "2026-11-02",
+      "hits": 0,
+      "misses": 0,
+      "reuseRatePct": null
+    },
+    {
+      "weekStart": "2026-11-09",
+      "hits": 0,
+      "misses": 0,
+      "reuseRatePct": null
+    },
+    {
+      "weekStart": "2026-11-16",
+      "hits": 0,
+      "misses": 0,
+      "reuseRatePct": null
+    },
+    {
+      "weekStart": "2026-11-23",
+      "hits": 0,
+      "misses": 0,
+      "reuseRatePct": null
+    },
+    {
+      "weekStart": "2026-11-30",
+      "hits": 0,
+      "misses": 0,
+      "reuseRatePct": null
+    }
+  ],
+  "reviewVolumeTrend": [
+    {
+      "weekStart": "2026-10-12",
+      "reviewed": 0,
+      "merged": 0,
+      "filteredPct": null
+    },
+    {
+      "weekStart": "2026-10-19",
+      "reviewed": 0,
+      "merged": 0,
+      "filteredPct": null
+    },
+    {
+      "weekStart": "2026-10-26",
+      "reviewed": 0,
+      "merged": 0,
+      "filteredPct": null
+    },
+    {
+      "weekStart": "2026-11-02",
+      "reviewed": 0,
+      "merged": 0,
+      "filteredPct": null
+    },
+    {
+      "weekStart": "2026-11-09",
+      "reviewed": 0,
+      "merged": 0,
+      "filteredPct": null
+    },
+    {
+      "weekStart": "2026-11-16",
+      "reviewed": 0,
+      "merged": 0,
+      "filteredPct": null
+    },
+    {
+      "weekStart": "2026-11-23",
+      "reviewed": 0,
+      "merged": 0,
+      "filteredPct": null
+    },
+    {
+      "weekStart": "2026-11-30",
+      "reviewed": 0,
+      "merged": 0,
+      "filteredPct": null
+    }
+  ],
+  "rulePrecision": {
+    "windowDays": 90,
+    "rules": [],
+    "reversals": {
+      "reopened": 0,
+      "reverted": 0,
+      "superseded": 0
+    },
+    "latestBacktestRun": null
+  },
+  "reviewParity": {
+    "windowStart": "2026-11-23T12:32:22.889Z",
+    "windowEnd": "2026-11-30T12:32:22.889Z",
+    "verdicts": 0,
+    "reevaluations": 0,
+    "reevaluationRatePct": null,
+    "byReason": [],
+    "byAuthorClass": [],
+    "byProject": []
+  },
+  "automationRate": {
+    "weeks": [],
+    "decided": 0,
+    "automated": 0,
+    "automationRatePct": null,
+    "provenanceHorizon": "2026-07-29T00:00:00.000Z"
+  }
+}

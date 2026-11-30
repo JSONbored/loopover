@@ -1,7 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { apiFetch } from "@/lib/api/request";
-
 export const MCP_PACKAGE_NAME = "@loopover/mcp";
 export const MCP_PACKAGE_ENCODED_NAME = "@loopover%2fmcp";
 export const MCP_PACKAGE_REGISTRY_URL = `https://registry.npmjs.org/${MCP_PACKAGE_ENCODED_NAME}`;
@@ -26,14 +24,22 @@ export function useMcpPackageMetadata() {
   });
 }
 
+// Read from the public npm registry in the browser (never during the build-time prerender, where react-query
+// does not fetch): the site has no backend of its own, and until the request lands every caller falls back to
+// MCP_PACKAGE_KNOWN_LATEST_VERSION.
 export async function fetchMcpPackageMetadata(): Promise<NpmPackageMetadata> {
-  const result = await apiFetch<NpmPackageMetadata>(MCP_PACKAGE_REGISTRY_URL, {
-    label: "MCP package version",
-    timeoutMs: 6000,
-    silentStatus: true,
-  });
-  if (!result.ok) throw new Error(result.message);
-  return result.data;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6000);
+  try {
+    const response = await fetch(MCP_PACKAGE_REGISTRY_URL, {
+      headers: { accept: "application/json" },
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+    return (await response.json()) as NpmPackageMetadata;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export function getLatestMcpVersion(data: NpmPackageMetadata | undefined): string {

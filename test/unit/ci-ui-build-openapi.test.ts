@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 
 const read = (path: string) => readFileSync(path, "utf8");
 
-// `npm run ui:build` also regenerates apps/loopover-ui/public/openapi.json. Both call sites below
-// chain it immediately after `ui:openapi:check`, which just proved the committed spec is already fresh --
-// regenerating it again is pure repeat work. These assert the split commands (or their Turborepo
-// equivalent) stay in place instead of the aggregate `ui:build` script sneaking back in (ui:build itself
-// is untouched for standalone callers).
+// `npm run ui:build` also regenerates apps/loopover-ui/public/openapi.json. ci.yml runs it right after
+// `ui:openapi:check`, which just proved the committed spec is already fresh, and ui-deploy.yml publishes the
+// committed spec as it is -- regenerating it in either is pure repeat work. These assert the Turborepo build
+// stays in place instead of the aggregate `ui:build` script sneaking back in (ui:build itself is untouched
+// for standalone callers), and that the deploy only ever ships prerendered pages.
 describe("UI build steps skip the redundant OpenAPI regen", () => {
   it("ci.yml's UI build step runs through Turborepo, not the aggregate ui:build script", () => {
     const workflow = read(".github/workflows/ci.yml");
@@ -20,10 +20,14 @@ describe("UI build steps skip the redundant OpenAPI regen", () => {
     expect(step).not.toContain("npm run ui:build");
   });
 
-  it("ui-deploy.yml's Validate frontend step runs the split commands after the openapi check", () => {
+  it("ui-deploy.yml builds through Turborepo and prerenders the pages before it deploys them", () => {
     const workflow = read(".github/workflows/ui-deploy.yml");
 
-    expect(workflow).toContain("run: npm run ui:openapi:check && npm run ui:lint && npm run ui:typecheck && npm --workspace @loopover/ui run build");
-    expect(workflow).not.toContain("&& npm run ui:build");
+    expect(workflow).toContain("run: npx turbo run build --filter=@loopover/ui");
+    expect(workflow).not.toContain("npm run ui:build");
+    const prerender = workflow.indexOf("run: npm --workspace @loopover/ui run prerender");
+    const deploy = workflow.indexOf("run: npm --workspace @loopover/ui run deploy:built");
+    expect(prerender).toBeGreaterThan(-1);
+    expect(deploy).toBeGreaterThan(prerender);
   });
 });

@@ -1,5 +1,4 @@
 import specJson from "../../public/openapi.json";
-import { getApiOrigin } from "./api/origin";
 
 export type Method = "get" | "post" | "put" | "patch" | "delete";
 
@@ -171,10 +170,12 @@ function requiresAuthentication(path: string, op: RawOperation): boolean {
   return false;
 }
 
+// The reference documents the spec's own servers as text (curl/fetch samples); the static site never calls them.
 function normalizeServers(servers: Array<{ url: string; description?: string }> | undefined) {
-  const apiOrigin = getApiOrigin();
-  if (!servers || servers.length === 0) return [{ url: apiOrigin, description: "Production" }];
-  return servers.map((server, index) => (index === 0 ? { ...server, url: apiOrigin } : server));
+  if (!servers || servers.length === 0) {
+    return [{ url: "https://api.loopover.ai", description: "Production" }];
+  }
+  return servers;
 }
 
 export function findOperation(id: string): OpenApiOperation | undefined {

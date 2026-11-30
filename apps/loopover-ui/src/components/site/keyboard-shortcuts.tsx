@@ -1,4 +1,3 @@
-import { useLocation } from "@tanstack/react-router";
 import { Keyboard } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -17,29 +16,23 @@ interface ShortcutGroup {
   items: Shortcut[];
 }
 
-// AppShell (app-shell.tsx) owns "g <key>" navigation while an /app/* route is mounted, using its own
-// destination map (o/w/r/p/a). The site-wide map below only applies outside /app/*, so the advertised
-// list here must match whichever map is actually live (#6811).
-const SITE_NAV_SHORTCUTS: Shortcut[] = [
+// The advertised "g <key>" list must match the destination map in the keydown handler below (#6811).
+const NAV_SHORTCUTS: Shortcut[] = [
   { keys: ["g", "h"], label: "Go home" },
   { keys: ["g", "d"], label: "Go to docs" },
-  { keys: ["g", "a"], label: "Go to app" },
   { keys: ["g", "r"], label: "Go to API reference" },
 ];
-const APP_NAV_SHORTCUTS: Shortcut[] = [
-  { keys: ["g", "o"], label: "Go to overview" },
-  { keys: ["g", "w"], label: "Go to workbench" },
-  { keys: ["g", "r"], label: "Go to runs" },
-  { keys: ["g", "p"], label: "Go to repositories" },
-  { keys: ["g", "a"], label: "Go to analytics" },
-];
+const NAV_DESTINATIONS: Record<string, string> = {
+  h: "/",
+  d: "/docs",
+  r: "/api",
+};
 
-function buildGroups(isAppRoute: boolean): ShortcutGroup[] {
-  const navShortcuts = isAppRoute ? APP_NAV_SHORTCUTS : SITE_NAV_SHORTCUTS;
+function buildGroups(): ShortcutGroup[] {
   return [
     {
       group: "Navigation",
-      items: [{ keys: ["⌘", "K"], label: "Open command palette" }, ...navShortcuts],
+      items: [{ keys: ["⌘", "K"], label: "Open command palette" }, ...NAV_SHORTCUTS],
     },
     {
       group: "API reference",
@@ -69,9 +62,7 @@ function buildGroups(isAppRoute: boolean): ShortcutGroup[] {
 }
 
 export function KeyboardShortcutsDialog() {
-  const location = useLocation();
-  const isAppRoute = location.pathname.startsWith("/app");
-  const groups = buildGroups(isAppRoute);
+  const groups = buildGroups();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
 
@@ -121,10 +112,7 @@ export function KeyboardShortcutsDialog() {
         return;
       }
 
-      // Two-key "g <x>" sequences — AppShell owns these while an /app/* route is mounted (its own
-      // "g <key>" handler uses a different destination map), so defer entirely rather than racing
-      // it with a second, colliding hard navigation (#6811).
-      if (isAppRoute) return;
+      // Two-key "g <x>" sequences.
       if (e.key === "g") {
         setPending("g");
         if (timer) clearTimeout(timer);
@@ -132,13 +120,7 @@ export function KeyboardShortcutsDialog() {
         return;
       }
       if (pending === "g") {
-        const map: Record<string, string> = {
-          h: "/",
-          d: "/docs",
-          a: "/app",
-          r: "/api",
-        };
-        const target = map[e.key];
+        const target = NAV_DESTINATIONS[e.key];
         setPending(null);
         if (target) {
           e.preventDefault();
@@ -151,7 +133,7 @@ export function KeyboardShortcutsDialog() {
       window.removeEventListener("keydown", onKey);
       if (timer) clearTimeout(timer);
     };
-  }, [pending, isAppRoute]);
+  }, [pending]);
 
   return (
     <>

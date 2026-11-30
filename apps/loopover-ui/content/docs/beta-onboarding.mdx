@@ -62,7 +62,7 @@ language.
 
 Wire the same tools into Codex, Claude Desktop, or Cursor via
 [MCP client setup](/docs/mcp-clients). Signed-in miners can also use the
-[Workbench](/app/workbench) and [Miner dashboard](/app/miner) in the control panel.
+[Workbench](/docs/miner-workflow) and [Miner dashboard](/miners) in the control panel.
 
 ## Maintainer journey
 
@@ -88,7 +88,7 @@ blocking rules are explicitly configured.
 # body: sample PR fields + desired policy flags`}
 />
 
-The signed-in [Maintainer console](/app/maintainer) and [Repos](/app/repos) tab surface the
+The signed-in [Maintainer console](/maintainers) and [Repos](/maintainers) tab surface the
 same preview diff when live data is available.
 
 **4. Use maintainer commands.** On-demand context in the PR thread — output stays
@@ -122,8 +122,8 @@ when ready.
 
 <CodeBlock lang="http" code={`GET /v1/repos/:owner/:repo/gittensor-config-recommendation`} />
 
-**3. Use the control panel.** Open [Repository owner](/app/owner) (or the Owner tab under
-[Repos](/app/repos)) to inspect the same signals with a live repo selector after you sign in
+**3. Use the control panel.** Open [Repository owner](/maintainers) (or the Owner tab under
+[Repos](/maintainers)) to inspect the same signals with a live repo selector after you sign in
 with GitHub.
 
 Readiness is separate from upstream drift: a repo can look ready while Gittensor rules are stale.
@@ -138,7 +138,7 @@ comments.
 **1. Open usage & value.** Weekly rollups, activation status, and noise-reduction metrics in the
 control panel.
 
-[Operator dashboard](/app/operator) — backed by `GET /v1/app/operator-dashboard`.
+[Operator dashboard](/docs/self-hosting-operations) — backed by `GET /v1/app/operator-dashboard`.
 
 **2. Read the weekly value report.** Summary lines plus rollup freshness and warnings when
 backfills lag or fidelity degrades.
@@ -173,5 +173,5 @@ evidence — framed as guidance, not guaranteed outcomes.
 - Miners: [Quickstart](/docs/quickstart) → [Miner workflow](/docs/miner-workflow)
 - Maintainers: [Self-hosting](/docs/maintainer-self-hosting) →
   [GitHub App](/docs/github-app) → [Maintainer workflow](/docs/maintainer-workflow)
-- Repo owners: [Owner console](/app/owner) + [Privacy & security](/docs/privacy-security)
-- Operators: [Operator dashboard](/app/operator) + [Upstream drift](/docs/upstream-drift)
+- Repo owners: [Owner console](/maintainers) + [Privacy & security](/docs/privacy-security)
+- Operators: [Operator dashboard](/docs/self-hosting-operations) + [Upstream drift](/docs/upstream-drift)

@@ -1,11 +1,7 @@
-import { render, screen, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
-const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }));
-vi.mock("@/lib/api/request", () => ({ apiFetch: (...args: unknown[]) => apiFetch(...args) }));
-vi.mock("@/lib/api/origin", () => ({ getApiOrigin: () => "https://api.test" }));
 // Mirrors site-header.test.tsx's own mock -- <Link> needs a real TanStack Router context to call
 // useLinkProps, which this component tree doesn't provide; render it as a plain <a> instead.
 vi.mock("@tanstack/react-router", () => ({
@@ -29,7 +25,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 import { ProofOfPowerStats } from "@/components/site/proof-of-power-stats";
 import {
-  formatStatsAgo,
+  formatUtcDate,
   formatTimeSaved,
   isFleetBasis,
   type PublicStats,
@@ -150,22 +146,15 @@ const PAYLOAD: PublicStats = {
   ],
 };
 
-function renderWithClient(ui: ReactNode) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
-}
-
-describe("formatStatsAgo", () => {
-  const base = Date.parse("2026-06-22T01:00:00.000Z");
-  it("formats null/invalid as just now", () => {
-    expect(formatStatsAgo(null, base)).toBe("just now");
-    expect(formatStatsAgo("not-a-date", base)).toBe("just now");
+describe("formatUtcDate", () => {
+  it("formats the snapshot's updatedAt as a UTC calendar date", () => {
+    expect(formatUtcDate("2026-06-22T01:00:00.000Z")).toBe("Jun 22, 2026");
+    // 23:30 UTC is already the next day in some local zones; the label must not move with the reader.
+    expect(formatUtcDate("2026-11-30T23:30:00.000Z")).toBe("Nov 30, 2026");
   });
-  it("formats seconds, minutes, hours, days", () => {
-    expect(formatStatsAgo("2026-06-22T00:59:30.000Z", base)).toBe("30s ago");
-    expect(formatStatsAgo("2026-06-22T00:50:00.000Z", base)).toBe("10m ago");
-    expect(formatStatsAgo("2026-06-21T23:00:00.000Z", base)).toBe("2h ago");
-    expect(formatStatsAgo("2026-06-20T01:00:00.000Z", base)).toBe("2d ago");
+  it("formats null/invalid as unknown", () => {
+    expect(formatUtcDate(null)).toBe("unknown");
+    expect(formatUtcDate("not-a-date")).toBe("unknown");
   });
 });
 
@@ -196,36 +185,28 @@ describe("formatTimeSaved", () => {
   });
 });
 
+// The payloads below are loose on purpose (a field missing to model an older backend, a partial
+// fleetAccuracy), exactly as the fetched JSON used to arrive before the band became a static snapshot.
+function renderStats(data: unknown) {
+  return render(<ProofOfPowerStats data={data as PublicStats} />);
+}
+
 describe("ProofOfPowerStats", () => {
-  it("renders nothing when the endpoint 404s (flag off)", async () => {
-    apiFetch.mockResolvedValue({
-      ok: false,
-      kind: "http",
-      status: 404,
-      message: "404 Not Found",
-      durationMs: 1,
-    });
-    const { container } = renderWithClient(<ProofOfPowerStats />);
-    await waitFor(() => expect(apiFetch).toHaveBeenCalled());
+  it("renders the static snapshot by default, dated rather than labelled live", () => {
+    render(<ProofOfPowerStats />);
+    expect(screen.getByText("PRs reviewed")).toBeTruthy();
+    expect(screen.getByText("as of Nov 30, 2026")).toBeTruthy();
+    expect(screen.queryByText(/Live/)).toBeNull();
+  });
+
+  it("renders nothing when nothing has been reviewed yet", () => {
+    const { container } = renderStats({ ...PAYLOAD, totals: { ...PAYLOAD.totals, handled: 0 } });
     expect(container.firstChild).toBeNull();
   });
 
-  it("renders nothing when nothing has been reviewed yet", async () => {
-    apiFetch.mockResolvedValue({
-      ok: true,
-      status: 200,
-      durationMs: 1,
-      data: { ...PAYLOAD, totals: { ...PAYLOAD.totals, handled: 0 } },
-    });
-    const { container } = renderWithClient(<ProofOfPowerStats />);
-    await waitFor(() => expect(apiFetch).toHaveBeenCalled());
-    expect(container.firstChild).toBeNull();
-  });
-
-  it("renders the five headline stats when data is live", async () => {
-    apiFetch.mockResolvedValue({ ok: true, status: 200, durationMs: 1, data: PAYLOAD });
-    renderWithClient(<ProofOfPowerStats />);
-    expect(await screen.findByText("PRs reviewed")).toBeTruthy();
+  it("renders the five headline stats when data is live", () => {
+    renderStats(PAYLOAD);
+    expect(screen.getByText("PRs reviewed")).toBeTruthy();
     expect(screen.getByText("Filtered without merge")).toBeTruthy();
     expect(screen.getByText("Maintainer time saved")).toBeTruthy();
     expect(screen.getByText("Decision accuracy")).toBeTruthy();
@@ -239,47 +220,34 @@ describe("ProofOfPowerStats", () => {
     expect(screen.getByText("avoided redoing prior AI work")).toBeTruthy();
   });
 
-  it("REGRESSION: does not crash when the API response predates the fleetAccuracy field (old backend/new frontend deployment skew)", async () => {
+  it("REGRESSION: does not crash when the API response predates the fleetAccuracy field (old backend/new frontend deployment skew)", () => {
     const { fleetAccuracy: _omitted, ...payloadWithoutFleetAccuracy } = PAYLOAD;
-    apiFetch.mockResolvedValue({
-      ok: true,
-      status: 200,
-      durationMs: 1,
-      data: payloadWithoutFleetAccuracy,
-    });
-    renderWithClient(<ProofOfPowerStats />);
-    expect(await screen.findByText("Decision accuracy")).toBeTruthy();
+    renderStats(payloadWithoutFleetAccuracy);
+    expect(screen.getByText("Decision accuracy")).toBeTruthy();
     expect(screen.getByText("98.4%")).toBeTruthy(); // falls back to the own-ledger number
   });
 
-  it("renders a sparkline beside all four trend-backed tiles, each labeled by its own week count", async () => {
-    apiFetch.mockResolvedValue({ ok: true, status: 200, durationMs: 1, data: PAYLOAD });
-    renderWithClient(<ProofOfPowerStats />);
-    await screen.findByText("Decision accuracy");
+  it("renders a sparkline beside all four trend-backed tiles, each labeled by its own week count", () => {
+    renderStats(PAYLOAD);
+    screen.getByText("Decision accuracy");
     const sparklines = screen.getAllByRole("img", { name: "Trend over the last 8 weeks" });
     // PRs reviewed + Filtered without merge + Decision accuracy + AI work reused, all 8-week payloads.
     expect(sparklines).toHaveLength(4);
   });
 
-  it("prefers the live fleet accuracy over the own-ledger number once the fleet has eligible instances", async () => {
-    apiFetch.mockResolvedValue({
-      ok: true,
-      status: 200,
-      durationMs: 1,
-      data: {
-        ...PAYLOAD,
-        fleetAccuracy: {
-          accuracyPct: 80,
-          coveragePct: 64.3,
-          instanceCount: 3,
-          windowDays: 90,
-          gamingFlagsCaught: 2,
-          basis: "fleet",
-        },
+  it("prefers the live fleet accuracy over the own-ledger number once the fleet has eligible instances", () => {
+    renderStats({
+      ...PAYLOAD,
+      fleetAccuracy: {
+        accuracyPct: 80,
+        coveragePct: 64.3,
+        instanceCount: 3,
+        windowDays: 90,
+        gamingFlagsCaught: 2,
+        basis: "fleet",
       },
     });
-    renderWithClient(<ProofOfPowerStats />);
-    await screen.findByText("Decision accuracy");
+    screen.getByText("Decision accuracy");
     expect(screen.getByText("80%")).toBeTruthy();
     expect(screen.queryByText("98.4%")).toBeNull(); // the own-ledger number is no longer shown
     // #8820: the hint states WHAT is measured -- merge/close decisions confirmed by the realized outcome --
@@ -293,24 +261,18 @@ describe("ProofOfPowerStats", () => {
     expect(screen.getAllByRole("img", { name: "Trend over the last 8 weeks" })).toHaveLength(3);
   });
 
-  it("REGRESSION #9673: discloses a single-instance self-report rather than presenting it as fleet corroboration", async () => {
-    apiFetch.mockResolvedValue({
-      ok: true,
-      status: 200,
-      durationMs: 1,
-      data: {
-        ...PAYLOAD,
-        fleetAccuracy: {
-          ...PAYLOAD.fleetAccuracy,
-          accuracyPct: 92,
-          instanceCount: 1,
-          coveragePct: null,
-          basis: "single_instance_self_report",
-        },
+  it("REGRESSION #9673: discloses a single-instance self-report rather than presenting it as fleet corroboration", () => {
+    renderStats({
+      ...PAYLOAD,
+      fleetAccuracy: {
+        ...PAYLOAD.fleetAccuracy,
+        accuracyPct: 92,
+        instanceCount: 1,
+        coveragePct: null,
+        basis: "single_instance_self_report",
       },
     });
-    renderWithClient(<ProofOfPowerStats />);
-    await screen.findByText("Decision accuracy");
+    screen.getByText("Decision accuracy");
     // The number itself is still shown -- basis changes the label, never the figure.
     expect(screen.getByText("92%")).toBeTruthy();
     expect(
@@ -322,35 +284,29 @@ describe("ProofOfPowerStats", () => {
     expect(screen.queryByText(/1 self-hosted instance$/)).toBeNull();
   });
 
-  it("#9050: disambiguates the published guarantee's coverage as the AI-judged sub-population, with the backfilled-vs-live split", async () => {
-    apiFetch.mockResolvedValue({
-      ok: true,
-      status: 200,
-      durationMs: 1,
-      data: {
-        ...PAYLOAD,
-        fleetAccuracy: {
-          accuracyPct: 80,
-          coveragePct: 64.3,
-          instanceCount: 3,
-          windowDays: 90,
-          gamingFlagsCaught: null, // #9068: below the fleet's own eligibility floor
-          basis: "fleet",
-          guaranteed: {
-            close: {
-              alpha: 0.05,
-              lambda: 0.9,
-              aiJudgedCoveragePct: 57.1,
-              n: 129,
-              backfilledPct: 98.7,
-            },
-            merge: null,
+  it("#9050: disambiguates the published guarantee's coverage as the AI-judged sub-population, with the backfilled-vs-live split", () => {
+    renderStats({
+      ...PAYLOAD,
+      fleetAccuracy: {
+        accuracyPct: 80,
+        coveragePct: 64.3,
+        instanceCount: 3,
+        windowDays: 90,
+        gamingFlagsCaught: null, // #9068: below the fleet's own eligibility floor
+        basis: "fleet",
+        guaranteed: {
+          close: {
+            alpha: 0.05,
+            lambda: 0.9,
+            aiJudgedCoveragePct: 57.1,
+            n: 129,
+            backfilledPct: 98.7,
           },
+          merge: null,
         },
       },
     });
-    renderWithClient(<ProofOfPowerStats />);
-    await screen.findByText("Decision accuracy");
+    screen.getByText("Decision accuracy");
     expect(
       screen.getByText(
         "merge/close calls confirmed by outcome · at 64.3% coverage · closes ≥95% guaranteed at 57.1% coverage of AI-judged closes (98.7% backfilled) · 3 self-hosted instances",
@@ -358,7 +314,7 @@ describe("ProofOfPowerStats", () => {
     ).toBeTruthy();
   });
 
-  it("settles the count-up on the real reviewed total (not stuck at 0 when rAF never fires)", async () => {
+  it("settles the count-up on the real reviewed total (not stuck at 0 when rAF never fires)", () => {
     // Deterministic (#flake): force prefers-reduced-motion so useCountUp lands the final value synchronously on
     // mount, instead of running the requestAnimationFrame tween. jsdom has no matchMedia, so the unfixed test took
     // the animated path and raced the 3s findByText timeout under CI load. This still pins the intent — the count
@@ -369,8 +325,7 @@ describe("ProofOfPowerStats", () => {
       addEventListener: () => {},
       removeEventListener: () => {},
     }));
-    apiFetch.mockResolvedValue({ ok: true, status: 200, durationMs: 1, data: PAYLOAD });
-    renderWithClient(<ProofOfPowerStats />);
-    expect(await screen.findByText("2,708")).toBeTruthy();
+    renderStats(PAYLOAD);
+    expect(screen.getByText("2,708")).toBeTruthy();
   });
 });

@@ -19,16 +19,18 @@ export function isFleetBasis(fleetAccuracy: PublicStats["fleetAccuracy"] | undef
   return fleetAccuracy?.basis === "fleet";
 }
 
-/** Relative "updated Ns ago" label from the payload's updatedAt (mirrors MetaStrip's freshness logic). */
-export function formatStatsAgo(updatedAt: string | null, nowMs: number): string {
-  if (!updatedAt) return "just now";
-  const then = Date.parse(updatedAt);
-  if (!Number.isFinite(then)) return "just now";
-  const diff = Math.max(0, Math.floor((nowMs - then) / 1000));
-  if (diff < 60) return `${diff}s ago`;
-  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-  return `${Math.floor(diff / 86400)}d ago`;
+const UTC_DATE_FORMATTER = new Intl.DateTimeFormat("en-US", {
+  year: "numeric",
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+
+/** "Nov 30, 2026" from an ISO timestamp, in UTC so a prerendered page and its hydration in the reader's own
+ *  zone agree. Falls back to "unknown" on a missing or malformed timestamp rather than "Invalid Date". */
+export function formatUtcDate(timestamp: string | null): string {
+  const ms = timestamp ? Date.parse(timestamp) : Number.NaN;
+  return Number.isFinite(ms) ? UTC_DATE_FORMATTER.format(ms) : "unknown";
 }
 
 /** Human-friendly maintainer-time-saved: days once it's ≥ 2 days, else hours. Returns the numeric value (for the

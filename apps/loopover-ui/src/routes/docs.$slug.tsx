@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { DocsPage } from "@/components/site/docs-page";
 import { LoadingState } from "@/components/site/state-views";
 import { docsClientLoader } from "@/lib/docs-client-loader";
-import { getDocPage } from "@/lib/docs-source.functions";
 
 // One dynamic route for every docs page (#8151), replacing 49 near-identical per-page
 // docs.<slug>.tsx files that each duplicated this exact loader/head/component shape by hand.
@@ -12,14 +11,33 @@ import { getDocPage } from "@/lib/docs-source.functions";
 // so adding a docs page is now just a new .mdx file + a nav entry -- no route file, no
 // routeTree regen beyond what any new file already triggers, no test-count bump.
 //
-// docs.index.tsx (a real static page, not MDX-backed) and
-// docs.fumadocs-spike-api-reference.tsx (a standalone Scalar widget, not DocsPage/MDX at all)
-// stay as their own route files -- neither is boilerplate this route replaces.
+// The loader reads that frontmatter from the page's own compiled module through docsClientLoader,
+// the same lazily-imported chunk the content renders from -- never a server function. loopover.ai
+// is static assets with no Worker behind it, so a client-side navigation has no server to call:
+// the prerendered HTML carries the first page's data, and every later page loads its chunk directly.
+//
+// docs.index.tsx (a real static page, not MDX-backed) stays its own route file -- it is not
+// boilerplate this route replaces.
+
+type DocFrontmatter = { title?: string; description?: string; eyebrow?: string };
+
 export const Route = createFileRoute("/docs/$slug")({
   loader: async ({ params }) => {
-    const page = await getDocPage({ data: { slugs: [params.slug] } });
-    if (!page) throw notFound();
-    return page;
+    const path = `${params.slug}.mdx`;
+    let loaded: { frontmatter?: DocFrontmatter } | undefined;
+    try {
+      loaded = (await docsClientLoader.preload(path)) as typeof loaded;
+    } catch {
+      throw notFound();
+    }
+    const frontmatter = loaded?.frontmatter;
+    if (!frontmatter?.title) throw notFound();
+    return {
+      path,
+      title: frontmatter.title,
+      description: frontmatter.description ?? "",
+      eyebrow: frontmatter.eyebrow ?? "",
+    };
   },
   head: ({ loaderData, params }) => {
     if (!loaderData) return { meta: [{ title: "LoopOver docs" }] };

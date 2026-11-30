@@ -1,36 +1,23 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 
 import { cn } from "@/lib/utils";
-import { getApiOrigin } from "@/lib/api/origin";
-import { apiFetch } from "@/lib/api/request";
 import { Stat } from "@/components/site/control-primitives";
 import { Sparkline } from "@/components/site/sparkline";
 import {
-  formatStatsAgo,
+  formatUtcDate,
   formatTimeSaved,
   isFleetBasis,
   toTrendPoints,
   type PublicStats,
 } from "@/components/site/proof-of-power-stats-model";
+import { PUBLIC_STATS_SNAPSHOT } from "@/components/site/public-stats-snapshot";
 
-// Proof of Power (#1059): the above-the-fold homepage stats band. Polls the public, unauthenticated
-// /v1/public/stats endpoint every 60s. The endpoint 404s until LOOPOVER_PUBLIC_STATS is enabled, so until then
-// (or on any failure) this renders NOTHING — the homepage is byte-identical to today. Counts only; no PR content.
+// Proof of Power (#1059): the above-the-fold homepage stats band. It used to poll /v1/public/stats; the site is
+// static now, so it renders the last payload that endpoint served (public-stats-snapshot.ts). `data` is a prop
+// only so tests can render other payloads. Counts only; no PR content.
 
 const intFmt = new Intl.NumberFormat("en");
-
-async function fetchPublicStats(): Promise<PublicStats | null> {
-  const result = await apiFetch<PublicStats>(`${getApiOrigin()}/v1/public/stats`, {
-    label: "LoopOver stats",
-    timeoutMs: 6000,
-    silentStatus: true, // a disabled/missing public-stats endpoint must not poison the API status pill
-  });
-  // 404 (flag off) or any failure → render nothing rather than an error or misleading zeros.
-  if (!result.ok || !result.data) return null;
-  return result.data;
-}
 
 /**
  * Whether a count-up may animate at all: motion is not suppressed, rAF exists, and the tab is visible.
@@ -111,23 +98,15 @@ function Num({ value }: { value: number }) {
   return <span className="font-mono tabular-nums">{intFmt.format(n)}</span>;
 }
 
-export function ProofOfPowerStats({ className }: { className?: string }) {
-  const { data } = useQuery({
-    queryKey: ["public-stats"],
-    queryFn: fetchPublicStats,
-    refetchInterval: 60_000,
-    staleTime: 30_000,
-    retry: false,
-  });
-
-  const [now, setNow] = useState<number>(() => Date.now());
-  useEffect(() => {
-    const t = window.setInterval(() => setNow(Date.now()), 30_000);
-    return () => window.clearInterval(t);
-  }, []);
-
-  // Nothing to show until the endpoint is live with real data (keeps the homepage unchanged pre-launch).
-  if (!data || data.totals.handled <= 0) return null;
+export function ProofOfPowerStats({
+  className,
+  data = PUBLIC_STATS_SNAPSHOT,
+}: {
+  className?: string;
+  data?: PublicStats;
+}) {
+  // Nothing to show for a payload with no reviews (a fresh deployment's snapshot would be all zeros).
+  if (data.totals.handled <= 0) return null;
 
   const { totals, weekly, byProject } = data;
   const repoCount = byProject.length;
@@ -160,13 +139,13 @@ export function ProofOfPowerStats({ className }: { className?: string }) {
   return (
     <section
       className={cn("mx-auto w-full max-w-6xl px-4 pb-2 sm:px-6", className)}
-      aria-label="Live LoopOver stats"
+      aria-label="LoopOver stats"
     >
       <div className="mb-3 flex items-center gap-2 text-token-xs text-muted-foreground">
-        <span aria-hidden className="size-1.5 rounded-full bg-coral motion-safe:animate-pulse" />
-        Live — every PR LoopOver has handled
+        <span aria-hidden className="size-1.5 rounded-full bg-coral" />
+        Every PR LoopOver has handled
         <span className="ml-auto font-mono text-token-2xs uppercase tracking-wider">
-          updated {formatStatsAgo(data.updatedAt, now)}
+          as of {formatUtcDate(data.updatedAt)}
         </span>
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">

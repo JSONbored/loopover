@@ -35,15 +35,10 @@ describe("docs route Suspense fallback (#6982)", () => {
       (name) => name.startsWith("docs.") && name.endsWith(".tsx") && !name.endsWith(".test.tsx"),
     );
 
-    // fumadocs-spike-api-reference.tsx is a standalone Scalar API-reference spike (#6037) that wraps
-    // ClientOnly, not Suspense; docs.index.tsx is a static landing page with no MDX content and no
-    // Suspense boundary; docs.tsx is the shared parent layout route, not a content page. None were
-    // part of this issue's original 46-file scope, nor of #8151's dynamic-route collapse.
-    const outOfScope = new Set([
-      "docs.fumadocs-spike-api-reference.tsx",
-      "docs.index.tsx",
-      "docs.tsx",
-    ]);
+    // docs.index.tsx is a static landing page with no MDX content and no Suspense boundary; docs.tsx is
+    // the shared parent layout route, not a content page. Neither was part of this issue's original
+    // 46-file scope, nor of #8151's dynamic-route collapse.
+    const outOfScope = new Set(["docs.index.tsx", "docs.tsx"]);
     const inScope = docsRouteFiles.filter((name) => !outOfScope.has(name));
     // #8151: the 49 per-page docs.<slug>.tsx files collapsed into one dynamic docs.$slug.tsx
     // route -- a shape assertion now, not a per-page count bumped on every new docs page.

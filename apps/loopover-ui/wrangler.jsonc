@@ -5,8 +5,10 @@
   // invokes a Worker script -- no per-request CPU, nothing billed on the Workers Free plan. CI builds the
   // TanStack Start app, renders every page to HTML through the built Worker (scripts/prerender-static.ts),
   // then deploys this config (.github/workflows/ui-deploy.yml).
-  "workers_dev": true,
-  "preview_urls": true,
+  // loopover.ai is served from its custom domain alone. The workers.dev address and per-version preview URLs only let
+  // crawlers reach old versions (the PR preview workflows that used them are disabled).
+  "workers_dev": false,
+  "preview_urls": false,
   "compatibility_date": "2026-05-28",
   "assets": {
     "directory": "./dist/client",

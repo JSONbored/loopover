@@ -66,7 +66,7 @@ opening a **fresh** PR. This is the entire reason to get it right before you pus
    pass. Never mask a failing check. If a test legitimately can't be written, that means the code
    needs restructuring — fix the code, don't fake the test.
 6. **Regenerate generated artifacts and commit them.** Stale generated files fail CI even when your
-   code is correct: `ui:openapi` (API/schema changes), `cf-typegen` (wrangler binding/var changes),
+   code is correct: `ui:openapi` (API/schema changes),
    migrations (DB changes). See Phase 4.
 7. **Respect the hard boundaries** (from `CONTRIBUTING.md`): never put secrets, tokens, wallets,
    hotkeys/coldkeys, raw trust scores, reward/payout values, or private scoring in code, comments,
@@ -212,7 +212,6 @@ Run the matching command(s) and **commit the regenerated file(s)** — CI fails 
 | You changed… | Run | Commit |
 |---|---|---|
 | API routes or OpenAPI schemas (`src/`) | `npm run ui:openapi` | `apps/loopover-ui/public/openapi.json` |
-| A Cloudflare binding/var in `wrangler.jsonc` | `npm run cf-typegen` | `worker-configuration.d.ts` |
 | Drizzle schema (`src/db/schema.ts`) | `npm run drizzle:generate` | the new `migrations/NNNN_*.sql` |
 | Added a raw-SQL migration | (none — just author it) | next **contiguous** `migrations/NNNN_snake.sql` |
 | `src/selfhost/**` (or a few other scanned files — see `scripts/gen-selfhost-env-reference.ts`'s `DEFAULT_SOURCE_ROOTS`) adding/removing an `env.SOMETHING` read | `npm run selfhost:env-reference` | `apps/loopover-ui/src/lib/selfhost-env-reference.ts` — the doc cites the file only (not `file:line`, deliberately, so an unrelated line shift elsewhere in the file never makes this go stale) |
@@ -234,7 +233,7 @@ npm audit --audit-level=moderate          # the dependency-review job's local eq
 
 `npm run test:ci` runs, and must pass, **all of**: `actionlint`, `db:migrations:check`,
 `db:schema-drift:check`, `selfhost:env-reference:check`, `selfhost:validate-observability`,
-`cf-typegen:check`, `typecheck`, `test:coverage`, `test:engine-parity`, `test:live-gate-parity`, `test:driver-parity`, the
+`typecheck`, `test:coverage`, `test:engine-parity`, `test:live-gate-parity`, `test:driver-parity`, the
 `@loopover/engine` workspace's own test run, `test:workers`, `build:mcp`, `test:mcp-pack`,
 `build:miner`, `test:miner-pack`, `rees:test`, `ui:openapi:check`,
 `ui:version-audit`, `docs:drift-check`, `manifest:drift-check`, `engine-parity:drift-check`,
@@ -353,7 +352,7 @@ the Validation evidence + a linked, currently-open issue is exactly what makes `
 - [ ] In scope (`wantedPaths`), narrow, no `blockedPaths`, no secrets/private terms anywhere.
 - [ ] **Every changed line and branch is tested** (both sides of each `??`/ternary/`&&`); invariants +
       a regression test for any fix; `npm run test:coverage` shows no uncovered/partial changed lines.
-- [ ] Regenerated + committed: OpenAPI / `cf-typegen` / migrations as applicable (Phase 4).
+- [ ] Regenerated + committed: OpenAPI / migrations as applicable (Phase 4).
 - [ ] Branch current with `main` (no base conflict): `git fetch upstream && git rebase upstream/main`.
 - [ ] `git diff --check` clean · **`npm run test:ci` fully green** · `npm audit --audit-level=moderate` clean.
 - [ ] MCP: `predict_gate` = pass, `check_slop_risk` = low, `lint_pr_text` = strong; no advisory findings left.

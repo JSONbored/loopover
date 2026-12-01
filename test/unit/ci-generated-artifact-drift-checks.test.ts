@@ -22,7 +22,7 @@ function recordArray(value: unknown, label: string): Array<Record<string, unknow
 // were each part of the local `npm run test:ci` aggregate script, but none were wired into
 // .github/workflows/ci.yml's validate-code job -- only local discipline enforced them, so a merged PR could (and
 // did, twice in one day) leave the corresponding generated reference file or docs page stale with zero CI
-// signal. Mirrors ci-cf-typegen-check.test.ts's own assertion shape for the same class of drift guard.
+// signal.
 describe("generated-artifact drift checks are wired into CI, not just local test:ci", () => {
   const checks: Array<{ script: string; command: string; stepName: string }> = [
     { script: "selfhost:env-reference:check", command: "npm run selfhost:env-reference:check", stepName: "Selfhost env-reference drift check" },

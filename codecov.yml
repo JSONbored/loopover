@@ -13,7 +13,7 @@ codecov:
   notify:
     # Hold every status and comment until CI says the uploads are done, rather than guessing from a
     # count (#9801). `after_n_builds` fires on the Nth upload to ARRIVE, and arrival order does not
-    # match importance: validate-code's rees / control-plane / engine reports land in ~2 minutes while
+    # match importance: validate-code's rees / engine reports land in ~2 minutes while
     # validate-tests is still running the backend lcov that covers most of src/**. So the verdict was
     # computed from a partial report -- codecov/patch went pass, then fail, while validate-tests was
     # still pending, with Codecov's own comment printing `backend | BASE 1 | HEAD 0`.
@@ -34,7 +34,7 @@ codecov:
     # correct value rather than the default. The count that ALWAYS lands whenever validate-tests runs:
     # since the 2026-07-24 unsharding, the backend suite produces ONE whole-suite lcov upload
     # (flags: backend) instead of the former 3 shard uploads this threshold was sized for. It must stay
-    # 1, not 2, even though review-enrichment / control-plane add their own flag uploads on PRs that
+    # 1, not 2, even though review-enrichment adds its own flag upload on PRs that
     # touch them -- those uploads only exist on such PRs, and a floor above the guaranteed minimum would
     # leave codecov/patch permanently un-posted on every other PR.
     after_n_builds: 1
@@ -63,10 +63,6 @@ flags:
     paths:
       - review-enrichment/
     carryforward: true
-  control-plane:
-    paths:
-      - control-plane/
-    carryforward: true
   # @loopover/engine's real behavior suite is its own node:test suite (packages/loopover-engine/test/**),
   # not vitest's root test/** -- that suite was invisible to Codecov entirely until now (#9064), even
   # though packages/loopover-engine/src/** is already in vitest's coverage.include and counted by the
@@ -83,10 +79,9 @@ comment:
   require_changes: false
 
 # Coverage is collected by vitest (v8) over src/**, packages/loopover-engine/src/**,
-# packages/loopover-miner/{lib,bin}/**, packages/loopover-mcp/{lib,bin}/**, and
-# packages/discovery-index/src/** (plus review-enrichment/src/** via the standalone `rees` flag, c8 over
-# its built dist remapped through source maps); mirror vitest's exclusions here so the Codecov total
-# matches the local report.
+# packages/loopover-miner/{lib,bin}/** and packages/loopover-mcp/{lib,bin}/** (plus review-enrichment/src/**
+# via the standalone `rees` flag, c8 over its built dist remapped through source maps); mirror vitest's
+# exclusions here so the Codecov total matches the local report.
 ignore:
   - "src/env.d.ts"
   # Type-ONLY declaration modules (#9810): zero runtime statements, so v8 instruments nothing and the whole
@@ -105,10 +100,8 @@ ignore:
   - "src/server.ts"
   # review-enrichment's process entrypoint (#1473) -- same "Docker build+boot, not unit-coverable" reasoning
   # as src/server.ts above; module-scope serve() binds a real port as a side effect of importing this file,
-  # so it's never imported by test/**. Pre-existing gap: this entry was missing even though
-  # discovery-index/src/server.ts's own header comment already claimed review-enrichment/src/server.ts got
-  # "the same treatment" -- surfaced by #8290 finally touching enough of this file's lines to trip
-  # codecov/patch on it.
+  # so it's never imported by test/**. Surfaced by #8290 finally touching enough of this file's lines
+  # to trip codecov/patch on it.
   - "review-enrichment/src/server.ts"
   - "src/selfhost/cf-workers-shim.ts"
   - "src/selfhost/stubs/**"
@@ -116,14 +109,6 @@ ignore:
   # gated on PG_TEST_URL) + the real-PG boot. The dialect translation itself IS unit-tested (pg-dialect.ts).
   - "src/selfhost/pg-adapter.ts"
   - "src/selfhost/pg-queue.ts"
-  # discovery-index's process entrypoint (#7164) -- same "Docker build+boot, not unit-coverable" reasoning
-  # as src/server.ts above; app.ts (everything it wires together) is what tests actually import.
-  - "packages/discovery-index/src/server.ts"
-  # discovery-index's Cloudflare Container/Durable Object entry point (#7167) -- pure infra glue exercised
-  # only by real Cloudflare Containers infrastructure, same reasoning as server.ts above.
-  - "packages/discovery-index/src/worker.ts"
-  - "packages/discovery-index/src/env.d.ts"
-  - "packages/discovery-index/worker-configuration.d.ts"
   # NOTE: packages/loopover-miner/bin/loopover-miner.ts and (once #7291 migrates it)
   # packages/loopover-mcp/bin/loopover-mcp.ts are plain CLI dispatchers (no exports, terminate via
   # process.exit()) exercised only via real subprocess spawn (test/unit/support/{miner,mcp}-cli-harness.ts),

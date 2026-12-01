@@ -162,9 +162,9 @@ describe("BRANDING_DRIFT_PATHSPECS depth coverage (regression for #10045)", () =
     { root: "src/*.tsx", depthZero: "src/App.tsx", nested: "src/components/App.tsx", outside: "docs/App.tsx" },
     {
       root: "packages/*/src/*.ts",
-      depthZero: "packages/discovery-index/src/app.ts",
-      nested: "packages/discovery-index/src/ingest/app.ts",
-      outside: "packages/discovery-index/test/app.ts",
+      depthZero: "packages/loopover-engine/src/app.ts",
+      nested: "packages/loopover-engine/src/ingest/app.ts",
+      outside: "packages/loopover-engine/test/app.ts",
     },
     {
       root: "packages/*/src/*.tsx",

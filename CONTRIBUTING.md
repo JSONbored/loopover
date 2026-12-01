@@ -260,15 +260,10 @@ Cloudflare/deploy:
   Worker (`npm --workspace @loopover/ui run prerender`, `apps/loopover-ui/scripts/prerender-static.ts`)
   and deploys `dist/client` on main; pull requests run the same build and prerender without deploying.
   Nothing on the site calls `api.loopover.ai`: anything that needs live data does not belong there.
-- Production API deploys through the `loopover-api` Cloudflare Worker on
-  `https://api.loopover.ai/`.
-- Cloudflare Workers Builds owns automatic deployments from GitHub for `loopover-api` (scoped by
-  build-watch-paths). Do not add other deploy workflows.
-  - `loopover-api` deploy command: `npm run deploy:api` (applies pending D1 migrations, then
-    `wrangler deploy`). `wrangler d1 migrations apply` is non-interactive in CI and only applies
-    PENDING migrations, so schema + code stay in sync on every build. Recommended build-watch-paths —
-    include: `src/**`, `wrangler.jsonc`, `migrations/**`, `package.json`, `package-lock.json`,
-    `tsconfig*.json`, `drizzle.config.ts`; exclude: `apps/**`, `docs/**`, `**/*.md`.
+- The hosted backend is retired: the `loopover-api` Worker (with its D1 database, queues, R2 buckets
+  and cron), the control-plane Worker and the discovery-index container. The repo carries no
+  Cloudflare deploy config for any of them; `apps/loopover-ui/wrangler.jsonc` is the only one, and
+  `ui-deploy.yml` is the only deploy workflow. Do not add others.
   - `loopover-ui`'s own Workers Builds connection is superseded by `ui-deploy.yml`. While it stays
     connected, its build command must be `npm run build:cloudflare` (build, then prerender) and its
     deploy command `npm run deploy:built`, which only ever publish the static site.

@@ -6,14 +6,14 @@
 
 Operator-facing guide for the **optional** Phase 6 hosted discovery-index plane ([#4250](https://github.com/JSONbored/loopover/issues/4250)). This is the client/miner half of that roadmap item: how a `loopover-miner` instance opts in, what it may send, and what never leaves the operator's machine.
 
-> **Status: shipped and live.** The request/response contract, the client (`packages/loopover-miner/lib/discovery-index-client.ts`), and the hosted server (`packages/discovery-index`, deployed at `discovery.loopover.ai`) are all real and running. The walkthrough below reflects the actual opt-in mechanism, not a plan.
+> **Status: client shipped; no hosted server.** The request/response contract and the client (`packages/loopover-miner/lib/discovery-index-client.ts`) are real. The hosted server that once lived in this repo (`packages/discovery-index`) was never deployed and has been removed, so there is no maintainer-run instance to point at. The walkthrough below reflects the actual opt-in mechanism, which stays OFF unless an operator supplies a compatible server.
 >
 > | Defines                                                                                                                                                | Status                                                                                                                                                                                                                                                                             |
 > | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 > | Public-data-only discovery-index API contract — `DiscoveryIndexQuery` / `DiscoveryIndexResponse` / `DiscoveryIndexCandidate` (request/response shapes) | ✅ **shipped**, stable at `DISCOVERY_INDEX_CONTRACT_VERSION` 1 — [`discovery-index-contract.ts`](../../loopover-engine/src/discovery-index-contract.ts), [`discovery-index-contract.md`](discovery-index-contract.md) ([#4300](https://github.com/JSONbored/loopover/issues/4300)) |
 > | Anonymized telemetry event schema for the optional hosted plane                                                                                        | ✅ **shipped** — [`miner-telemetry.ts`](../../loopover-engine/src/miner-telemetry.ts) ([#4301](https://github.com/JSONbored/loopover/issues/4301)) — see the Telemetry section below for what's actually wired up today vs. planned                                                |
 > | Client-side soft-claim coordination request builder                                                                                                    | ✅ **shipped** — [`discovery-soft-claim.ts`](../../loopover-engine/src/discovery-soft-claim.ts) ([#4302](https://github.com/JSONbored/loopover/issues/4302))                                                                                                                       |
-> | Hosted discovery-index server, deployed at `discovery.loopover.ai`                                                                                     | ✅ **shipped and deployed** — [#7167](https://github.com/JSONbored/loopover/issues/7167) (Cloudflare Container + Worker; see `packages/discovery-index/`)                                                                                                                          |
+> | Hosted discovery-index server                                                                                                                          | **retired** — never deployed ([#7167](https://github.com/JSONbored/loopover/issues/7167)); its code is no longer in this repo                                                                                                                                                   |
 > | Miner-side opt-in wiring (the env vars below)                                                                                                          | ✅ **shipped** — [`discovery-index-client.ts`](../../loopover-miner/lib/discovery-index-client.ts), gated at the call site in `attempt-cli.ts` ([#7168](https://github.com/JSONbored/loopover/issues/7168))                                                                        |
 
 Part of the Miner Wave 2 discovery plane ([#2353](https://github.com/JSONbored/loopover/issues/2353) Phase 6). Distinct from Phase 1's **local-only** metadata fan-out documented in [`cross-repo-discovery-phase1.md`](cross-repo-discovery-phase1.md) — that path never phones home today.
@@ -48,8 +48,8 @@ Real, shipped env vars, read in [`discovery-index-client.ts`](../../loopover-min
 | Variable                                 | Default         | Purpose                                                                                                                                                                                                                                              |
 | ---------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `LOOPOVER_MINER_DISCOVERY_PLANE`         | unset / `false` | Master opt-in. When not truthy (`1`, `true`, `yes`, `on`), the miner never calls the hosted index and never emits discovery-plane telemetry.                                                                                                         |
-| `LOOPOVER_MINER_DISCOVERY_INDEX_URL`     | unset           | Hosted index base URL. Set this to `https://discovery.loopover.ai` to use the maintainer-run instance, or point it at your own deployment of `packages/discovery-index`. Required when the plane is enabled; ignored when opt-in is off.             |
-| `LOOPOVER_MINER_DISCOVERY_SHARED_SECRET` | unset           | Bearer token sent as `Authorization: Bearer <value>` on every request to the hosted index. Optional against a server that doesn't require it; the maintainer-run instance at `discovery.loopover.ai` does — ask the operator running it for a value. |
+| `LOOPOVER_MINER_DISCOVERY_INDEX_URL`     | unset           | Hosted index base URL of a server that speaks the discovery-index contract. There is no maintainer-run instance. Required when the plane is enabled; ignored when opt-in is off.             |
+| `LOOPOVER_MINER_DISCOVERY_SHARED_SECRET` | unset           | Bearer token sent as `Authorization: Bearer <value>` on every request to the hosted index. Optional against a server that doesn't require it. |
 | `LOOPOVER_MINER_DISCOVERY_TELEMETRY`     | unset / `false` | Separate opt-in for operational telemetry. Plane queries can stay on while telemetry stays off. **Currently local-only** — see Telemetry below.                                                                                                      |
 
 **Truthy-string convention:** `/^(1|true|yes|on)$/i`, matching other `LOOPOVER_*` flags in this repo.
@@ -57,7 +57,7 @@ Real, shipped env vars, read in [`discovery-index-client.ts`](../../loopover-min
 **Operator checklist (enabled plane):**
 
 1. Set `LOOPOVER_MINER_DISCOVERY_PLANE=true`.
-2. Set `LOOPOVER_MINER_DISCOVERY_INDEX_URL=https://discovery.loopover.ai` (or your own deployment's URL).
+2. Set `LOOPOVER_MINER_DISCOVERY_INDEX_URL` to your server's URL.
 3. Set `LOOPOVER_MINER_DISCOVERY_SHARED_SECRET` if the index you're pointing at requires one.
 4. Optionally set `LOOPOVER_MINER_DISCOVERY_TELEMETRY=true` for local operational log lines about plane usage — not required for index queries.
 5. Keep `GITHUB_TOKEN` (or equivalent) on the instance only; never configure tokens intended for the hosted plane to receive.
@@ -101,7 +101,7 @@ Inventory style matches `src/selfhost/orb-collector.ts:15-17` ("No diffs, no cod
 
 ### Never retained by the hosted service (server-side)
 
-The server (`packages/discovery-index`) never holds source or actor-capable credentials — see `packages/discovery-index/README.md` and `OPERATIONS.md` for the server's own boundary and incident-response documentation. This client guide does not define server retention policy in detail.
+A server for this plane must never hold source or actor-capable credentials. This client guide does not define server retention policy in detail.
 
 ## Related docs
 

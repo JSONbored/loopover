@@ -44,11 +44,9 @@ jobs:
       mcpCliHarness: ${{ steps.filter.outputs.mcpCliHarness }}
       engine: ${{ steps.filter.outputs.engine }}
       contract: ${{ steps.filter.outputs.contract }}
-      discoveryIndex: ${{ steps.filter.outputs.discoveryIndex }}
       miner: ${{ steps.filter.outputs.miner }}
       minerTestHarness: ${{ steps.filter.outputs.minerTestHarness }}
       rees: ${{ steps.filter.outputs.rees }}
-      controlPlane: ${{ steps.filter.outputs.controlPlane }}
       observability: ${{ steps.filter.outputs.observability }}
       cocoDev: ${{ steps.filter.outputs.cocoDev }}
     steps:
@@ -129,7 +127,6 @@ jobs:
               # "Lint workflows" and "Lint composite actions" below entirely, with zero CI signal on a
               # broken edit until the next push-triggered full run.
               - '.github/actions/**'
-              - 'wrangler.jsonc'
               - 'worker-configuration.d.ts'
               - '.loopover.yml'
               - '.nvmrc'
@@ -153,7 +150,6 @@ jobs:
               - 'migrations/**'
               - '.github/workflows/**'
               - '.github/actions/**'
-              - 'wrangler.jsonc'
               - 'worker-configuration.d.ts'
               - '.loopover.yml'
               - '.nvmrc'
@@ -197,13 +193,6 @@ jobs:
               - 'packages/loopover-miner/**'
               - 'scripts/check-miner-package.ts'
               - 'package-lock.json'
-            # No dedicated build/pack script (unlike mcp/engine/miner above) -- discovery-index is a normal
-            # vitest-covered workspace package (packages/discovery-index/src/**/*.ts is in vitest.config.ts's
-            # coverage.include), so this filter only needs to feed validate-code's overall gate + validate-tests
-            # below, not a standalone job.
-            discoveryIndex:
-              - 'packages/discovery-index/**'
-              - 'package-lock.json'
             # 6 of the 7 MCP CLI-cluster test files, and ONLY these 6, are truly self-contained w.r.t. root
             # src/**: verified by direct-import inspection that test/unit/mcp-cli-*.test.ts (5 files) and
             # their shared test/unit/support/mcp-cli-harness.ts import nothing but node:* builtins + vitest,
@@ -240,9 +229,6 @@ jobs:
               - 'test/unit/support/mcp-cli-harness.ts'
             rees:
               - 'review-enrichment/**'
-              - '.github/workflows/ci.yml'
-            controlPlane:
-              - 'control-plane/**'
               - '.github/workflows/ci.yml'
             # Both miner-package test files are self-contained w.r.t. root src/**, the same trust boundary as
             # mcpCliHarness above: check-miner-package.test.ts only spawns scripts/check-miner-package.ts as a
@@ -295,7 +281,7 @@ jobs:
     needs: changes
     # draft != true also gates push runs correctly: github.event.pull_request is unset there, so the
     # property access evaluates to null, and null != true is true.
-    if: ${{ github.event_name == 'push' || (github.event.pull_request.draft != true && (needs.changes.outputs.backend == 'true' || needs.changes.outputs.mcp == 'true' || needs.changes.outputs.engine == 'true' || needs.changes.outputs.discoveryIndex == 'true' || needs.changes.outputs.miner == 'true' || needs.changes.outputs.rees == 'true' || needs.changes.outputs.controlPlane == 'true' || needs.changes.outputs.ui == 'true' || needs.changes.outputs.observability == 'true' || needs.changes.outputs.cocoDev == 'true')) }}
+    if: ${{ github.event_name == 'push' || (github.event.pull_request.draft != true && (needs.changes.outputs.backend == 'true' || needs.changes.outputs.mcp == 'true' || needs.changes.outputs.engine == 'true' || needs.changes.outputs.miner == 'true' || needs.changes.outputs.rees == 'true' || needs.changes.outputs.ui == 'true' || needs.changes.outputs.observability == 'true' || needs.changes.outputs.cocoDev == 'true')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -339,13 +325,7 @@ jobs:
       - name: Schema-vs-migrations drift check
         if: ${{ github.event_name == 'push' || needs.changes.outputs.backend == 'true' }}
         run: npm run db:schema-drift:check
-      # Guards against the same staleness-drift class as db:migrations:check/ui:openapi:check: two PRs that
-      # each independently add a wrangler.jsonc binding can both pass CI in isolation, then merge sequentially
-      # and leave a stale committed worker-configuration.d.ts with zero prior gate signal (#2557).
-      - name: cf-typegen drift check
-        if: ${{ github.event_name == 'push' || needs.changes.outputs.backend == 'true' }}
-        run: npm run cf-typegen:check
-      # Same drift class as cf-typegen/schema-drift above, just a different generated artifact: this file's
+      # Same drift class as schema-drift above, just a different generated artifact: this file's
       # firstReference line numbers point into src/selfhost/ai.ts, so any backend change that shifts those
       # lines (not just one that adds/removes an env var) can make it stale. Was previously enforced ONLY by
       # the local `npm run test:ci` aggregate script, never by this workflow -- went stale twice in one day
@@ -443,11 +423,9 @@ jobs:
       # Guards against the "gittensory" branding creeping back into runtime source after the LoopOver
       # rebrand -- see the script's own header comment (#6786 is the concrete incident this was written
       # for). Scoped broadly (src/** plus every workspace package's bin/lib/src/scripts dirs), so it's
-      # gated broadly to match; same local-only-until-now gap as the drift checks above. Also gated on
-      # `discoveryIndex`: BRANDING_DRIFT_PATHSPECS includes "packages/*/src/*.ts", which matches
-      # packages/discovery-index/src/*.ts (git pathspec `*` matches `/`, so this covers every depth).
+      # gated broadly to match; same local-only-until-now gap as the drift checks above.
       - name: Branding drift check
-        if: ${{ github.event_name == 'push' || needs.changes.outputs.backend == 'true' || needs.changes.outputs.mcp == 'true' || needs.changes.outputs.engine == 'true' || needs.changes.outputs.miner == 'true' || needs.changes.outputs.ui == 'true' || needs.changes.outputs.discoveryIndex == 'true' }}
+        if: ${{ github.event_name == 'push' || needs.changes.outputs.backend == 'true' || needs.changes.outputs.mcp == 'true' || needs.changes.outputs.engine == 'true' || needs.changes.outputs.miner == 'true' || needs.changes.outputs.ui == 'true' }}
         run: npm run branding-drift:check
       # Every engines.node in this repo used to be open-ended (">=22.0.0", no upper bound), so npm never
       # warned or blocked a Node 23+ install locally -- exactly how the Node 26 jsdom/localStorage gap
@@ -455,10 +433,10 @@ jobs:
       # apps/loopover-ui + packages/loopover-ui-kit, with zero CI signal either time (CI itself was never
       # at risk: setup-workspace pins node-version-file: .nvmrc). This is the same local-only-until-now gap
       # as the drift checks above. Gated the same broad way as branding-drift-check: every workspace group
-      # that can declare its own engines.node (mcp/engine/miner/ui/discoveryIndex) plus backend, which now
+      # that can declare its own engines.node (mcp/engine/miner/ui) plus backend, which now
       # also covers a `.nvmrc`-only bump.
       - name: Engines/.nvmrc sync check
-        if: ${{ github.event_name == 'push' || needs.changes.outputs.backend == 'true' || needs.changes.outputs.mcp == 'true' || needs.changes.outputs.engine == 'true' || needs.changes.outputs.miner == 'true' || needs.changes.outputs.ui == 'true' || needs.changes.outputs.discoveryIndex == 'true' }}
+        if: ${{ github.event_name == 'push' || needs.changes.outputs.backend == 'true' || needs.changes.outputs.mcp == 'true' || needs.changes.outputs.engine == 'true' || needs.changes.outputs.miner == 'true' || needs.changes.outputs.ui == 'true' }}
         run: npm run engines-nvmrc:check
       # .release-please-manifest.json is release-please's own state file -- it normally keeps this in
       # sync itself when its generated Release PR merges, but the documented human-override path for
@@ -494,9 +472,6 @@ jobs:
       # hand-maintained list #9860 exists to reject. These are all sub-second file-reading scripts, so
       # running them unconditionally costs far less than choosing 19 gates correctly.
       #
-      # Ordering: this sits after "Build contract package" because the two control-plane generators import
-      # @loopover/contract/control-plane. Everything else here reads source, package.json or workflow files.
-      #
       # NOT here, on purpose: mcp:tool-reference:check resolves @loopover/engine through node_modules to
       # its dist/, so it cannot run before "Build engine package" -- it has its own step below, carrying
       # that build's condition rather than a gate chosen from its own inputs. It is the ONLY check in this
@@ -512,8 +487,6 @@ jobs:
           set -euo pipefail
           npm run turbo-inputs:check
           npm run workspace-dep-ranges:check
-          npm run control-plane:contract:check
-          npm run control-plane:openapi:check
           npm run coverage-boltons:check
           npm run ui-derived-types:check
           npm run server-manifest:check
@@ -774,60 +747,6 @@ jobs:
           override_commit: ${{ github.event.pull_request.head.sha }}
           override_pr: ${{ github.event.pull_request.number }}
           fail_ci_if_error: true
-      # control-plane is not an npm workspace member (its own package-lock.json), so it needs its own
-      # cache entry -- same restore/save-after-success pattern and fork/trusted key split as REES above.
-      - name: Restore control-plane node_modules cache
-        id: control-plane-node-modules-cache
-        if: ${{ github.event_name == 'push' || needs.changes.outputs.controlPlane == 'true' }}
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: control-plane/node_modules
-          key: npm-control-plane-${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == true) && 'fork' || 'trusted' }}-${{ hashFiles('.nvmrc') }}-${{ hashFiles('control-plane/package.json', 'control-plane/package-lock.json') }}
-      - name: Control-plane install
-        if: ${{ (github.event_name == 'push' || needs.changes.outputs.controlPlane == 'true') && steps.control-plane-node-modules-cache.outputs.cache-hit != 'true' }}
-        run: npm run control-plane:install
-      - name: Save control-plane node_modules cache
-        if: ${{ (github.event_name == 'push' || needs.changes.outputs.controlPlane == 'true') && steps.control-plane-node-modules-cache.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: control-plane/node_modules
-          key: ${{ steps.control-plane-node-modules-cache.outputs.cache-primary-key }}
-      - name: Control-plane build and tests
-        if: ${{ github.event_name == 'push' || needs.changes.outputs.controlPlane == 'true' }}
-        run: npm run control-plane:test
-      - name: Control-plane coverage
-        if: ${{ github.event_name == 'push' || needs.changes.outputs.controlPlane == 'true' }}
-        run: npm run control-plane:coverage
-      - name: Verify control-plane coverage report exists
-        if: ${{ github.event_name == 'push' || needs.changes.outputs.controlPlane == 'true' }}
-        run: |
-          if [ ! -s control-plane/coverage/lcov.info ]; then
-            echo "::error title=Control-plane coverage::control-plane/coverage/lcov.info is missing or empty"
-            exit 1
-          fi
-      - name: Upload control-plane coverage to Codecov
-        if: ${{ (github.event_name == 'push' || needs.changes.outputs.controlPlane == 'true') && github.event.pull_request.head.repo.fork != true }}
-        uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7.0.0
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          files: ./control-plane/coverage/lcov.info
-          flags: control-plane
-          disable_search: true
-          override_branch: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref || github.ref_name }}
-          override_commit: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
-          override_pr: ${{ github.event_name == 'pull_request' && github.event.pull_request.number || '' }}
-          fail_ci_if_error: true
-      - name: Upload control-plane coverage to Codecov (fork PR tokenless)
-        if: ${{ (github.event_name == 'push' || needs.changes.outputs.controlPlane == 'true') && github.event.pull_request.head.repo.fork == true }}
-        uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7.0.0
-        with:
-          files: ./control-plane/coverage/lcov.info
-          flags: control-plane
-          disable_search: true
-          override_branch: ${{ github.event.pull_request.head.repo.owner.login }}:${{ github.event.pull_request.head.ref }}
-          override_commit: ${{ github.event.pull_request.head.sha }}
-          override_pr: ${{ github.event.pull_request.number }}
-          fail_ci_if_error: true
       # @loopover/engine's own node:test suite (packages/loopover-engine/test/**/*.test.ts) has never run
       # in this workflow before (#9064) -- only locally via `npm run test:ci`'s own `npm run test
       # --workspace @loopover/engine`, and at release time via publish-engine.yml's workflow_dispatch-only
@@ -836,7 +755,7 @@ jobs:
       # src/** toward the total -- a PR touching, say, an engine module with a real node:test suite could
       # satisfy codecov/patch with a thin, duplicate vitest test instead of ever running the real one.
       # "Build engine package" above already produced dist/; this runs the package's real test script
-      # (which rebuilds dist/dist-test itself, same tsc-incremental cost as REES/control-plane's own
+      # (which rebuilds dist/dist-test itself, same tsc-incremental cost as REES's own
       # install+test steps above).
       - name: Engine package tests
         if: ${{ github.event_name == 'push' || needs.changes.outputs.engine == 'true' }}
@@ -844,7 +763,7 @@ jobs:
       # engine-coverage.ts re-runs the suite (dist-test/**/*.test.js, left in place by the step above)
       # under c8, remapped through packages/loopover-engine/tsconfig.json's "sourceMap": true back to
       # packages/loopover-engine/src/**.ts paths -- the same "node:test suite invisible to vitest" shape
-      # and c8 recipe as rees:coverage/control-plane:coverage above. The authoritative pass/fail for the
+      # and c8 recipe as rees:coverage above. The authoritative pass/fail for the
       # suite is the uninstrumented step above; this harvest only needs to emit lcov.
       - name: Engine coverage
         if: ${{ github.event_name == 'push' || needs.changes.outputs.engine == 'true' }}
@@ -858,7 +777,7 @@ jobs:
           fi
       # Separate `engine` flag so codecov/patch actually gates packages/loopover-engine/src/** changes
       # against the real node:test suite's coverage, not just whatever the root vitest suite happens to
-      # exercise. Same trusted vs. fork-tokenless split and override_* handling as REES/control-plane above.
+      # exercise. Same trusted vs. fork-tokenless split and override_* handling as REES above.
       - name: Upload engine coverage to Codecov
         if: ${{ (github.event_name == 'push' || needs.changes.outputs.engine == 'true') && github.event.pull_request.head.repo.fork != true }}
         uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7.0.0
@@ -1025,7 +944,7 @@ jobs:
       # over src, scripts, test and every packages/* workspace; #9240 and #9249 are two separate drifts
       # that landed after the guard shipped, while it stayed local-only. Same gap as the drift checks above.
       - name: Import specifiers check
-        if: ${{ github.event_name == 'push' || needs.changes.outputs.backend == 'true' || needs.changes.outputs.mcp == 'true' || needs.changes.outputs.engine == 'true' || needs.changes.outputs.miner == 'true' || needs.changes.outputs.discoveryIndex == 'true' }}
+        if: ${{ github.event_name == 'push' || needs.changes.outputs.backend == 'true' || needs.changes.outputs.mcp == 'true' || needs.changes.outputs.engine == 'true' || needs.changes.outputs.miner == 'true' }}
         run: npm run import-specifiers:check
 
   # The full-suite coverage run (#ci-shard-coverage kept it OUT of validate-code so the ~25-minute suite
@@ -1087,14 +1006,14 @@ jobs:
   validate-tests:
     name: validate-tests
     needs: changes
-    # Also runs on REES/mcp/engine/miner/discoveryIndex-only changes: a PR scoped to just one of those
+    # Also runs on REES/mcp/engine/miner-only changes: a PR scoped to just one of those
     # self-contained packages doesn't otherwise touch `backend`, so without this job it would upload no
     # coverage report at all and codecov/patch would never post -- not even a vacuous pass, no check at
     # all, and the required `validate` aggregate treats a skipped job as success (#7318-#7321: 3
     # packages/loopover-miner/lib-only PRs merged this way with validate-tests never running). Running it
     # guarantees the upload so Codecov posts a real patch verdict covering whichever package actually
     # changed (review-enrichment/** via the `rees` flag from validate-code; packages/loopover-mcp,
-    # packages/loopover-engine, packages/loopover-miner, and packages/discovery-index via their entries in
+    # packages/loopover-engine and packages/loopover-miner via their entries in
     # vitest.config.ts's coverage.include, exercised by the root test/** suite this job already runs).
     # Draft PRs still skip the whole fan-out (#6448), so these triggers only apply to ready PRs.
     #
@@ -1106,7 +1025,7 @@ jobs:
     # job trades ~10-15 min of PR latency for 2 fewer runners per PR, one honest whole-suite coverage
     # report (the same signal `npm run test:coverage` gives locally), an inline global threshold check,
     # and no merge job at all.
-    if: ${{ github.event_name == 'push' || (github.event.pull_request.draft != true && (needs.changes.outputs.backend == 'true' || needs.changes.outputs.rees == 'true' || needs.changes.outputs.controlPlane == 'true' || needs.changes.outputs.mcp == 'true' || needs.changes.outputs.engine == 'true' || needs.changes.outputs.miner == 'true' || needs.changes.outputs.discoveryIndex == 'true')) }}
+    if: ${{ github.event_name == 'push' || (github.event.pull_request.draft != true && (needs.changes.outputs.backend == 'true' || needs.changes.outputs.rees == 'true' || needs.changes.outputs.mcp == 'true' || needs.changes.outputs.engine == 'true' || needs.changes.outputs.miner == 'true')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -1212,12 +1131,12 @@ jobs:
           # enforces real per-line coverage on the scoped diff). Full-suite runs keep the threshold INLINE --
           # unsharded, this job sees the whole suite, so the "loose catastrophe net" (e.g. a deleted test
           # file) that previously required the separate validate-tests-merge job now just... runs here.
-          COVERAGE_NO_THRESHOLDS: ${{ (github.event_name == 'pull_request' && vars.SCOPED_TEST_SELECTION_ENABLED != 'false' && needs.changes.outputs.rees != 'true' && needs.changes.outputs.controlPlane != 'true' && needs.changes.outputs.engine != 'true' && needs.changes.outputs.backendConfig != 'true' && (needs.changes.outputs.backend == 'true' || needs.changes.outputs.miner == 'true' || needs.changes.outputs.mcp == 'true' || needs.changes.outputs.discoveryIndex == 'true')) && 'true' || '' }}
+          COVERAGE_NO_THRESHOLDS: ${{ (github.event_name == 'pull_request' && vars.SCOPED_TEST_SELECTION_ENABLED != 'false' && needs.changes.outputs.rees != 'true' && needs.changes.outputs.engine != 'true' && needs.changes.outputs.backendConfig != 'true' && (needs.changes.outputs.backend == 'true' || needs.changes.outputs.miner == 'true' || needs.changes.outputs.mcp == 'true')) && 'true' || '' }}
           # Same self-contained-test-file narrowing as the pre-sharding job had -- see the `mcpCliHarness`/
           # `minerTestHarness` filter comments in the `changes` job above for the full rationale.
           SKIP_MCP_CLI_HARNESS: ${{ github.event_name == 'pull_request' && needs.changes.outputs.mcpCliHarness != 'true' }}
           SKIP_MINER_TEST_HARNESS: ${{ github.event_name == 'pull_request' && needs.changes.outputs.minerTestHarness != 'true' }}
-          # Scoped test selection (#ci-scoped-test-selection): a PR touching miner/mcp/discoveryIndex/backend --
+          # Scoped test selection (#ci-scoped-test-selection): a PR touching miner/mcp/backend --
           # never rees or engine -- runs vitest's own --changed against origin/main instead of the full
           # ~2,900+-test suite, which is otherwise massive overkill for a diff touching a handful of files. engine is deliberately EXCLUDED
           # from this fast path: it's the one package other code imports through a built, gitignored dist/ that
@@ -1248,13 +1167,13 @@ jobs:
           # (intersection) rather than unioning it, so that composition was deliberately NOT used to force this
           # file in -- doing so would have silently dropped every other selected file instead.
           #
-          # miner/mcp/discoveryIndex don't have engine's exposure either: nothing else in the repo imports them
+          # miner/mcp don't have engine's exposure either: nothing else in the repo imports them
           # as libraries, so their tests are reached via direct same-package imports, verified to trace
           # correctly. Every push to main still runs the full unscoped suite unconditionally (this job's own
           # top-level `if:` above is unchanged), so a scoped miss is caught within minutes of merge, not never.
           # Kill switch: set the repo variable SCOPED_TEST_SELECTION_ENABLED to "false" to force the full suite
           # for every PR (e.g. if a gap is ever found) without a revert PR.
-          SCOPED_TEST_SELECTION: ${{ github.event_name == 'pull_request' && vars.SCOPED_TEST_SELECTION_ENABLED != 'false' && needs.changes.outputs.rees != 'true' && needs.changes.outputs.controlPlane != 'true' && needs.changes.outputs.engine != 'true' && needs.changes.outputs.backendConfig != 'true' && (needs.changes.outputs.backend == 'true' || needs.changes.outputs.miner == 'true' || needs.changes.outputs.mcp == 'true' || needs.changes.outputs.discoveryIndex == 'true') }}
+          SCOPED_TEST_SELECTION: ${{ github.event_name == 'pull_request' && vars.SCOPED_TEST_SELECTION_ENABLED != 'false' && needs.changes.outputs.rees != 'true' && needs.changes.outputs.engine != 'true' && needs.changes.outputs.backendConfig != 'true' && (needs.changes.outputs.backend == 'true' || needs.changes.outputs.miner == 'true' || needs.changes.outputs.mcp == 'true') }}
         run: |
           EXCLUDE_ARGS=()
           if [ "$SKIP_MCP_CLI_HARNESS" = "true" ]; then
@@ -1428,7 +1347,7 @@ jobs:
 
   # Codecov sends nothing until it is told the uploads are done (codecov.yml's notify.manual_trigger).
   # This job is the one place that can truthfully say "that's all of them": it needs every uploading job
-  # (validate-code carries rees / control-plane / engine, validate-tests carries backend), so it cannot
+  # (validate-code carries rees / engine, validate-tests carries backend), so it cannot
   # run before they have finished.
   #
   # Before this existed, notify.after_n_builds fired the verdict on the first upload to ARRIVE, and

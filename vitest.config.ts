@@ -98,7 +98,6 @@ export default defineConfig({
         // (near-0% today) until it either gains real in-process tests or is refactored into a testable
         // export the way bin/loopover-miner-mcp.ts already was.
         "packages/loopover-miner/bin/**/*.ts",
-        "packages/discovery-index/src/**/*.ts",
         // @loopover/contract is schema + pure projection functions, imported in-process by
         // test/unit/contract-*.test.ts -- fully unit-coverable, so it is graded like any other src
         // surface rather than exempted. Two modules now reach past pure projection: orb-broker.ts makes
@@ -123,21 +122,6 @@ export default defineConfig({
         // to src through source maps) and uploaded to Codecov under the `rees` flag -- vitest never runs
         // it, so it must not be listed here (an entry here just reports 0% for files vitest can't reach).
       ],
-      // packages/discovery-index/src/server.ts is the process entrypoint (calls @hono/node-server's serve()
-      // as a side effect of import) -- like the main app's own src/server.ts, it's exercised by a Docker
-      // build+boot path, not unit-coverable without actually binding a port. See codecov.yml's matching
-      // ignore entry; app.ts (everything server.ts wires together) is what tests actually import.
-      //
-      // packages/discovery-index/src/worker.ts (#7167) is the Cloudflare Container/Durable Object entry
-      // point -- pure infra glue exercised only by real Cloudflare Containers infrastructure, same
-      // reasoning as server.ts above. rate-limiter.ts is NOT excluded despite living alongside it -- its
-      // DiscoveryIndexRateLimiter DO and enforceDiscoveryIndexRateLimit are unit-tested directly with a
-      // fake DurableObjectState/namespace, the same pattern the main app's own RateLimiter DO already uses
-      // (test/unit/auth.test.ts's memoryDurableObjectState helper) -- see
-      // test/unit/discovery-index/rate-limiter.test.ts. env.d.ts is an ambient .d.ts (no executable
-      // statements, matches src/env.d.ts's own exclusion above). worker-configuration.d.ts is
-      // wrangler-generated.
-      //
       // packages/loopover-{miner,mcp}'s *.ts include globs above need no *.d.ts exclusion: since the
       // 2026-07-24 dist/ migration, tsc emits declarations into dist/lib/ and dist/bin/ (gitignored,
       // never scanned by coverage), so lib/** and bin/** now contain only hand-written .ts source -- no
@@ -145,10 +129,6 @@ export default defineConfig({
       exclude: [
         "src/env.d.ts",
         "apps/**",
-        "packages/discovery-index/src/server.ts",
-        "packages/discovery-index/src/worker.ts",
-        "packages/discovery-index/src/env.d.ts",
-        "packages/discovery-index/worker-configuration.d.ts",
       ],
       // Emit lcov for Codecov to compute patch (changed-lines) coverage.
       reporter: ["text", "lcov"],

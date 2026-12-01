@@ -131,9 +131,6 @@ loopover-mcp agent status <run-id> --json
 
 ```sh
 npm install
-npm run cf-typegen
-npm run db:migrate:local
-npm run dev
 ```
 
 ```sh

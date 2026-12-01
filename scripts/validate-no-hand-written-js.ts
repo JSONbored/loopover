@@ -47,21 +47,13 @@ export const ALLOWLIST: AllowlistEntry[] = [
     reason: "Ambient declarations for the Worker env -- ambient typing is what .d.ts is for; there is no runtime module to port.",
   },
   {
-    path: "control-plane/src/env.d.ts",
-    reason: "Ambient declarations, same as src/env.d.ts.",
-  },
-  {
-    path: "packages/discovery-index/src/env.d.ts",
-    reason: "Ambient declarations, same as src/env.d.ts.",
-  },
-  {
     path: "src/selfhost/stubs/gifenc.d.ts",
     reason: "Hand-written module declaration for the untyped gifenc dependency -- an ambient stub, not a shadowed implementation.",
   },
 ];
 
-/** Generated .d.ts is exempt by name, not allowlisted: `cf-typegen:check` already proves these
- *  match their generator, which is a stronger guarantee than a reason string. */
+/** Generated .d.ts is exempt by name, not allowlisted: worker-configuration.d.ts is `wrangler types` output
+ *  (the Workers runtime and binding types), not hand-written code. */
 const GENERATED_BASENAMES = new Set(["worker-configuration.d.ts"]);
 
 export function isAllowed(path: string): boolean {

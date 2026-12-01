@@ -49,6 +49,7 @@ jobs:
       rees: ${{ steps.filter.outputs.rees }}
       observability: ${{ steps.filter.outputs.observability }}
       cocoDev: ${{ steps.filter.outputs.cocoDev }}
+      cloudflare: ${{ steps.filter.outputs.cloudflare }}
     steps:
       # Debounce rapid re-pushes to an open PR: every job below (validate-code, validate-tests)
       # has `needs: changes` in its dependency chain, so none of
@@ -255,6 +256,11 @@ jobs:
             cocoDev:
               - 'k8s/coco-dev/**'
               - 'scripts/check-coco-dev-versions*.ts'
+            # cloudflare-free-tier:check reads every Wrangler config in the repo, wherever it lives. A config outside
+            # apps/loopover-ui/** matches no filter above, so without this trigger a PR adding a Workers Paid-only
+            # setting to it alone would skip validate-code and the check with it.
+            cloudflare:
+              - '**/wrangler*.{json,jsonc,toml}'
 
       # Diff-scoped security gate, folded in from the old standalone `security` job (2026-07-24, one fewer
       # runner slot on every PR at zero added wall-clock -- the API-based lockfile diff takes seconds and
@@ -281,7 +287,7 @@ jobs:
     needs: changes
     # draft != true also gates push runs correctly: github.event.pull_request is unset there, so the
     # property access evaluates to null, and null != true is true.
-    if: ${{ github.event_name == 'push' || (github.event.pull_request.draft != true && (needs.changes.outputs.backend == 'true' || needs.changes.outputs.mcp == 'true' || needs.changes.outputs.engine == 'true' || needs.changes.outputs.miner == 'true' || needs.changes.outputs.rees == 'true' || needs.changes.outputs.ui == 'true' || needs.changes.outputs.observability == 'true' || needs.changes.outputs.cocoDev == 'true')) }}
+    if: ${{ github.event_name == 'push' || (github.event.pull_request.draft != true && (needs.changes.outputs.backend == 'true' || needs.changes.outputs.mcp == 'true' || needs.changes.outputs.engine == 'true' || needs.changes.outputs.miner == 'true' || needs.changes.outputs.rees == 'true' || needs.changes.outputs.ui == 'true' || needs.changes.outputs.observability == 'true' || needs.changes.outputs.cocoDev == 'true' || needs.changes.outputs.cloudflare == 'true')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -504,6 +510,7 @@ jobs:
           npm run verdict-backoff-chokepoint:check
           npm run dispatch-provenance:check
           npm run ci-drift-checks-wired:check
+          npm run cloudflare-free-tier:check
       # Runs ahead of Typecheck AND "Test with coverage" (#ci-engine-build-order): src/mcp/find-opportunities.ts
       # (root backend, since #2281/#3985) imports packages/loopover-miner/lib/opportunity-fanout.js --
       # a .js-suffixed specifier esbuild/Vite resolve straight to the real (gitignored, uncompiled)

@@ -16,7 +16,7 @@ import {
   Callout,
   FeatureRow,
 } from "@/components/site/primitives";
-import { canonicalLink } from "@/lib/canonical";
+import { canonicalLink, ogUrl } from "@/lib/canonical";
 
 export const Route = createFileRoute("/miners")({
   head: () => ({
@@ -33,7 +33,7 @@ export const Route = createFileRoute("/miners")({
         content:
           "MCP and CLI workflow for Gittensor contributors. Lane fit, branch preflight, scoreability scenarios, ranked next actions.",
       },
-      { property: "og:url", content: "/miners" },
+      ogUrl("/miners"),
     ],
     links: [canonicalLink("/miners")],
   }),

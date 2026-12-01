@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, ShieldCheck, Eye, PencilLine, Bell } from "lucide-react";
 
 import { Section, SectionTitle, Card, Callout, Eyebrow } from "@/components/site/primitives";
-import { canonicalLink } from "@/lib/canonical";
+import { canonicalLink, ogUrl } from "@/lib/canonical";
 
 // Self-serve "confirm scoped permissions" surface (part of #4802). This is the third step of the
 // signup -> install -> confirm-scoped-permissions flow whose entry lives at /install: before a
@@ -29,7 +29,7 @@ export const Route = createFileRoute("/install/permissions")({
         content:
           "The exact scopes the LoopOver App requests: baseline read access plus opt-in write scopes only for the output you enable.",
       },
-      { property: "og:url", content: "/install/permissions" },
+      ogUrl("/install/permissions"),
     ],
     links: [canonicalLink("/install/permissions")],
   }),

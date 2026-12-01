@@ -11,3 +11,8 @@ export function canonicalLink(path: string) {
   }
   return { rel: "canonical", href: new URL(path, SITE_ORIGIN).toString() } as const;
 }
+
+/** The `og:url` meta for a site path, always on loopover.ai: link previews need an absolute URL. */
+export function ogUrl(path: string) {
+  return { property: "og:url", content: canonicalLink(path).href } as const;
+}

@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { DocsPage } from "@/components/site/docs-page";
 import { LoadingState } from "@/components/site/state-views";
 import { docsClientLoader } from "@/lib/docs-client-loader";
-import { canonicalLink } from "@/lib/canonical";
+import { canonicalLink, ogUrl } from "@/lib/canonical";
 
 // One dynamic route for every docs page (#8151), replacing 49 near-identical per-page
 // docs.<slug>.tsx files that each duplicated this exact loader/head/component shape by hand.
@@ -51,7 +51,7 @@ export const Route = createFileRoute("/docs/$slug")({
         { name: "description", content: description },
         { property: "og:title", content: pageTitle },
         { property: "og:description", content: description },
-        { property: "og:url", content: url },
+        ogUrl(url),
       ],
       links: [canonicalLink(url)],
     };

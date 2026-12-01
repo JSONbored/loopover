@@ -17,6 +17,7 @@ import {
   Callout,
   FeatureRow,
 } from "@/components/site/primitives";
+import { canonicalLink } from "@/lib/canonical";
 
 export const Route = createFileRoute("/maintainers")({
   head: () => ({
@@ -35,7 +36,7 @@ export const Route = createFileRoute("/maintainers")({
       },
       { property: "og:url", content: "/maintainers" },
     ],
-    links: [{ rel: "canonical", href: "/maintainers" }],
+    links: [canonicalLink("/maintainers")],
   }),
   component: MaintainersPage,
 });

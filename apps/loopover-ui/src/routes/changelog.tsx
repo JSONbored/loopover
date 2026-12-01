@@ -10,6 +10,7 @@ import {
   getLatestMcpVersion,
   useMcpPackageMetadata,
 } from "@/lib/mcp-package";
+import { canonicalLink } from "@/lib/canonical";
 
 export const Route = createFileRoute("/changelog")({
   head: () => ({
@@ -26,7 +27,7 @@ export const Route = createFileRoute("/changelog")({
       },
       { property: "og:url", content: "/changelog" },
     ],
-    links: [{ rel: "canonical", href: "/changelog" }],
+    links: [canonicalLink("/changelog")],
   }),
   component: Changelog,
 });

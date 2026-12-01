@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { Section, Eyebrow, Callout } from "@/components/site/primitives";
 import { Reveal } from "@/components/site/reveal";
 import { cn } from "@/lib/utils";
+import { canonicalLink } from "@/lib/canonical";
 
 export const Route = createFileRoute("/roadmap")({
   head: () => ({
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/roadmap")({
       },
       { property: "og:url", content: "/roadmap" },
     ],
-    links: [{ rel: "canonical", href: "/roadmap" }],
+    links: [canonicalLink("/roadmap")],
   }),
   component: RoadmapPage,
 });

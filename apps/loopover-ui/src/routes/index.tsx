@@ -13,7 +13,7 @@ import { NpmInstall } from "@/components/site/npm-install";
 import { ProofOfPowerStats } from "@/components/site/proof-of-power-stats";
 import { TrustStrip } from "@/components/site/trust-strip";
 import { MCP_PACKAGE_NAME, getLatestMcpVersion, useMcpPackageMetadata } from "@/lib/mcp-package";
-import { canonicalLink } from "@/lib/canonical";
+import { canonicalLink, ogUrl } from "@/lib/canonical";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/")({
         content:
           "The good kind of infinite loop: agents write, review, merge, and learn — end to end, hands off. Safety record published.",
       },
-      { property: "og:url", content: "/" },
+      ogUrl("/"),
       { property: "og:type", content: "website" },
     ],
     links: [canonicalLink("/")],

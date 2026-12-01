@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Bot, Server, Workflow, Wrench } from "lucide-react";
 
 import { Section, SectionTitle, Card, CodeBlock, Callout } from "@/components/site/primitives";
-import { canonicalLink } from "@/lib/canonical";
+import { canonicalLink, ogUrl } from "@/lib/canonical";
 
 export const Route = createFileRoute("/agents")({
   head: () => ({
@@ -19,7 +19,7 @@ export const Route = createFileRoute("/agents")({
         content:
           "A deterministic MCP base layer for coding agents working in the Gittensor ecosystem.",
       },
-      { property: "og:url", content: "/agents" },
+      ogUrl("/agents"),
     ],
     links: [canonicalLink("/agents")],
   }),

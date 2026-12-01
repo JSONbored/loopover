@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
 import { ApiSidebar } from "@/components/site/api/api-sidebar";
-import { canonicalLink } from "@/lib/canonical";
+import { canonicalLink, ogUrl } from "@/lib/canonical";
 
 export const Route = createFileRoute("/api")({
   head: () => ({
@@ -12,7 +12,7 @@ export const Route = createFileRoute("/api")({
         content:
           "Browse the LoopOver private API. Bring your own session token to try requests — tokens stay in your browser.",
       },
-      { property: "og:url", content: "/api" },
+      ogUrl("/api"),
     ],
     links: [canonicalLink("/api")],
   }),

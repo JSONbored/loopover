@@ -17,7 +17,7 @@ import {
   Callout,
   FeatureRow,
 } from "@/components/site/primitives";
-import { canonicalLink } from "@/lib/canonical";
+import { canonicalLink, ogUrl } from "@/lib/canonical";
 
 export const Route = createFileRoute("/maintainers")({
   head: () => ({
@@ -34,7 +34,7 @@ export const Route = createFileRoute("/maintainers")({
         content:
           "Confirmed-miner context, sanitized comments, label policy, and maintainer-only intelligence. Quiet by default.",
       },
-      { property: "og:url", content: "/maintainers" },
+      ogUrl("/maintainers"),
     ],
     links: [canonicalLink("/maintainers")],
   }),

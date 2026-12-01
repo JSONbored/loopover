@@ -10,7 +10,7 @@ import {
   getLatestMcpVersion,
   useMcpPackageMetadata,
 } from "@/lib/mcp-package";
-import { canonicalLink } from "@/lib/canonical";
+import { canonicalLink, ogUrl } from "@/lib/canonical";
 
 export const Route = createFileRoute("/changelog")({
   head: () => ({
@@ -25,7 +25,7 @@ export const Route = createFileRoute("/changelog")({
         property: "og:description",
         content: "Release history for @loopover/mcp pulled live from the npm registry.",
       },
-      { property: "og:url", content: "/changelog" },
+      ogUrl("/changelog"),
     ],
     links: [canonicalLink("/changelog")],
   }),

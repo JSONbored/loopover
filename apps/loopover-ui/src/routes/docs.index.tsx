@@ -3,7 +3,7 @@ import { ArrowRight, Bot, Building2, Compass, Gauge, Shield } from "lucide-react
 import type { ReactNode } from "react";
 
 import { DocsPage } from "@/components/site/docs-page";
-import { canonicalLink } from "@/lib/canonical";
+import { canonicalLink, ogUrl } from "@/lib/canonical";
 
 export const Route = createFileRoute("/docs/")({
   head: () => ({
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/docs/")({
         content:
           "Start with the quickstart, set up your MCP client, and learn how LoopOver keeps maintainer surfaces quiet.",
       },
-      { property: "og:url", content: "/docs" },
+      ogUrl("/docs"),
     ],
     links: [canonicalLink("/docs")],
   }),

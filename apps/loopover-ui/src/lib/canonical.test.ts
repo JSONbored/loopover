@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { canonicalLink, SITE_ORIGIN } from "./canonical";
+import { canonicalLink, ogUrl, SITE_ORIGIN } from "./canonical";
 
 describe("canonicalLink", () => {
   it("names loopover.ai absolutely for every path", () => {
@@ -20,5 +20,11 @@ describe("canonicalLink", () => {
     expect(() => canonicalLink("https://www.loopover.ai/x")).toThrow(/site path/);
     expect(() => canonicalLink("docs")).toThrow(/site path/);
     expect(new URL(canonicalLink("/x").href).host).toBe("loopover.ai");
+  });
+
+  it("gives og:url the same absolute loopover.ai URL", () => {
+    expect(ogUrl("/")).toEqual({ property: "og:url", content: "https://loopover.ai/" });
+    expect(ogUrl("/docs").content).toBe(canonicalLink("/docs").href);
+    expect(() => ogUrl("https://www.loopover.ai/")).toThrow(/site path/);
   });
 });

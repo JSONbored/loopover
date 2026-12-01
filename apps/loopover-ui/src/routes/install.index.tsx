@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, UserPlus, Github, ShieldCheck } from "lucide-react";
 
 import { Section, SectionTitle, Card, Callout, Eyebrow } from "@/components/site/primitives";
-import { canonicalLink } from "@/lib/canonical";
+import { canonicalLink, ogUrl } from "@/lib/canonical";
 
 // Self-serve signup & App-install entry surface (part of #4802). This is the front door of the
 // signup -> install -> confirm-scoped-permissions flow: it explains the three steps and routes a new
@@ -25,7 +25,7 @@ export const Route = createFileRoute("/install/")({
         content:
           "A self-serve signup-through-install flow: connect your repository and grant scoped permissions.",
       },
-      { property: "og:url", content: "/install" },
+      ogUrl("/install"),
     ],
     links: [canonicalLink("/install")],
   }),

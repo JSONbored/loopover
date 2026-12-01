@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { FairnessReportPage } from "@/components/site/fairness-report-page";
-import { canonicalLink } from "@/lib/canonical";
+import { canonicalLink, ogUrl } from "@/lib/canonical";
 
 export const Route = createFileRoute("/fairness")({
   head: () => ({
@@ -18,7 +18,7 @@ export const Route = createFileRoute("/fairness")({
         content:
           "Is ORB treating contributors fairly? Aggregate accuracy and anti-gaming counts, no PR content or contributor identities.",
       },
-      { property: "og:url", content: "/fairness" },
+      ogUrl("/fairness"),
     ],
     links: [canonicalLink("/fairness")],
   }),

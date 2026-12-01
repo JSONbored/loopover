@@ -3,8 +3,8 @@
 //
 // loopover.ai is a static site on the Workers Free plan, and the account stays there with nothing billed.
 // #10372 deleted the last configs that could not: control-plane/ and packages/discovery-index/ declared
-// Containers and Durable Objects, which need Workers Paid. Deleting them proved the tree clean once; nothing
-// stopped the next config from declaring them again. This is that stop.
+// Containers, which run only on Workers Paid. Deleting them proved the tree clean once; nothing stopped the
+// next config from declaring them again. This is that stop.
 //
 // WHAT IT READS (its reach, as a floor). Every wrangler.json, wrangler.jsonc and wrangler.toml git tracks or
 // would track, including named variants such as wrangler.vitest.jsonc, and every Wrangler config a workflow or

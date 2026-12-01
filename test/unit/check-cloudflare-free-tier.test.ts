@@ -13,8 +13,8 @@ import {
   readWranglerConfig,
 } from "../../scripts/check-cloudflare-free-tier";
 
-// loopover.ai runs on Workers Free with nothing billed. #10372 removed the configs that declared Containers and
-// Durable Objects; this check is what keeps the next config from bringing Workers Paid back. A green run is no
+// loopover.ai runs on Workers Free with nothing billed. #10372 removed the configs that declared Containers, which
+// run only on Workers Paid; this check is what keeps the next config from bringing Workers Paid back. A green run is no
 // evidence a check can fail, so every refusal below is proved on a fixture first.
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");

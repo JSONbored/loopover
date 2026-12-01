@@ -10,7 +10,9 @@ describe("canonicalLink", () => {
       rel: "canonical",
       href: "https://loopover.ai/install/permissions",
     });
-    expect(canonicalLink("/docs/getting-started").href).toBe("https://loopover.ai/docs/getting-started");
+    expect(canonicalLink("/docs/getting-started").href).toBe(
+      "https://loopover.ai/docs/getting-started",
+    );
   });
 
   it("refuses anything but a site path, so no page can name another host", () => {

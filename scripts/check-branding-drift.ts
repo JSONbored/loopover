@@ -16,7 +16,7 @@
 // src/db/migration-collisions.ts). A file's count rising means new drift; falling means a cleanup landed
 // without updating the baseline. Either way the fix is the same: run `npm run branding-drift:update` and
 // commit the regenerated baseline -- mirrors this repo's existing generated-artifact convention (openapi.json,
-// cf-typegen, migrations) rather than inventing a new one.
+// migrations) rather than inventing a new one.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

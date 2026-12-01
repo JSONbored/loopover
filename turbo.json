@@ -13,10 +13,10 @@
       // set, and tsc's real surface expands to everything transitively imported from there, regardless of
       // whether the imported file physically lives inside src/ or test/. test/** (deliberately included so
       // Codecov's codecov/patch has one source of truth, see the plan doc referenced in ci.yml) turned out
-      // to reach via relative-path imports into four other workspace packages/apps -- confirmed by grepping
+      // to reach via relative-path imports into other workspace packages/apps -- confirmed by grepping
       // every import in src/+test/ that crosses a packages/**or apps/** boundary, not just spot-checked:
-      // packages/loopover-miner/{lib,bin}/**, packages/loopover-mcp/package.json (JSON import), packages/
-      // discovery-index/src/**, and apps/loopover-ui/src/lib/**. Before this was added, none of those four
+      // packages/loopover-miner/{lib,bin}/**, packages/loopover-mcp/package.json (JSON import) and
+      // apps/loopover-ui/src/lib/**. Before this was added, none of those
       // were hashed, so an edit to (say)
       // packages/loopover-miner/lib/opportunity-fanout.js could silently leave a stale cache HIT here even
       // though a real `tsc --noEmit` would fail -- exactly the class of bug PR #5082 (see ci.yml's "Build
@@ -51,8 +51,6 @@
         "packages/loopover-miner/bin/**",
         "packages/loopover-miner/package.json",
         "packages/loopover-mcp/package.json",
-        "packages/discovery-index/src/**",
-        "packages/discovery-index/scripts/**",
         "packages/loopover-mcp/bin/**",
         "packages/loopover-mcp/lib/**",
         "packages/loopover-miner/scripts/**",
@@ -76,10 +74,6 @@
     },
     "@loopover/ui-kit#typecheck": {
       "outputs": []
-    },
-    "@loopover/discovery-index#build": {
-      "dependsOn": ["^build"],
-      "outputs": ["dist/**"]
     },
     // apps/loopover-ui/src also imports three files this app has no formal package.json dependency on:
     // root src/signals/redaction.ts (from lib/browser-sentry.ts), root src/signals/focus-manifest.ts (from

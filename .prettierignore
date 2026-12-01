@@ -4,7 +4,7 @@
 # apps/loopover-miner-ui, packages/loopover-ui-kit). Each has its own .prettierrc
 # and its own `format:check`, and `npm run ui:lint` -- which `test:ci` runs -- is
 # what enforces them. Everything else (src/**, test/**, scripts/**, the non-UI
-# packages, control-plane/**, review-enrichment/**) is hand-formatted at a much
+# packages, review-enrichment/**) is hand-formatted at a much
 # wider effective line length and is NOT prettier input.
 #
 # Why this file exists: prettier resolves config by walking UP from each file, so

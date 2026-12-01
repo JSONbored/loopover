@@ -267,7 +267,7 @@ function publicLabelsForMetric(name: string, labels?: Labels): Labels | undefine
 
 // Request-latency buckets in seconds (Prometheus convention). Covers sub-ms health checks through
 // multi-second webhook processing. Callers may pass their own buckets to observe().
-export const DEFAULT_BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10];
+const DEFAULT_BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10];
 
 // End-to-end review-latency buckets in seconds, minute-scale (unlike DEFAULT_BUCKETS' sub-10s request-latency
 // range) -- covers the 1-5 minute target through well past the ~15-20 minute latency this metric exists to

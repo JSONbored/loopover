@@ -34,9 +34,14 @@
     },
   },
   "routes": [
-    // LoopOver rebrand (issue #4762): full cutover, loopover.ai only.
+    // LoopOver rebrand (issue #4762): full cutover to loopover.ai. www.loopover.ai serves the same pages, each
+    // naming loopover.ai as its canonical URL (src/lib/canonical.ts), so the two hosts rank as one.
     {
       "pattern": "loopover.ai",
+      "custom_domain": true,
+    },
+    {
+      "pattern": "www.loopover.ai",
       "custom_domain": true,
     },
   ],

@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
 import { ApiSidebar } from "@/components/site/api/api-sidebar";
+import { canonicalLink } from "@/lib/canonical";
 
 export const Route = createFileRoute("/api")({
   head: () => ({
@@ -13,7 +14,7 @@ export const Route = createFileRoute("/api")({
       },
       { property: "og:url", content: "/api" },
     ],
-    links: [{ rel: "canonical", href: "/api" }],
+    links: [canonicalLink("/api")],
   }),
   component: ApiLayout,
 });

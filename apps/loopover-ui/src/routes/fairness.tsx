@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { FairnessReportPage } from "@/components/site/fairness-report-page";
+import { canonicalLink } from "@/lib/canonical";
 
 export const Route = createFileRoute("/fairness")({
   head: () => ({
@@ -19,7 +20,7 @@ export const Route = createFileRoute("/fairness")({
       },
       { property: "og:url", content: "/fairness" },
     ],
-    links: [{ rel: "canonical", href: "/fairness" }],
+    links: [canonicalLink("/fairness")],
   }),
   component: FairnessReportPage,
 });

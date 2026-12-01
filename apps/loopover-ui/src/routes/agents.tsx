@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Bot, Server, Workflow, Wrench } from "lucide-react";
 
 import { Section, SectionTitle, Card, CodeBlock, Callout } from "@/components/site/primitives";
+import { canonicalLink } from "@/lib/canonical";
 
 export const Route = createFileRoute("/agents")({
   head: () => ({
@@ -20,7 +21,7 @@ export const Route = createFileRoute("/agents")({
       },
       { property: "og:url", content: "/agents" },
     ],
-    links: [{ rel: "canonical", href: "/agents" }],
+    links: [canonicalLink("/agents")],
   }),
   component: AgentsPage,
 });

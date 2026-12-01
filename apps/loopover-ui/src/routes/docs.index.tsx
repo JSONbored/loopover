@@ -3,6 +3,7 @@ import { ArrowRight, Bot, Building2, Compass, Gauge, Shield } from "lucide-react
 import type { ReactNode } from "react";
 
 import { DocsPage } from "@/components/site/docs-page";
+import { canonicalLink } from "@/lib/canonical";
 
 export const Route = createFileRoute("/docs/")({
   head: () => ({
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/docs/")({
       },
       { property: "og:url", content: "/docs" },
     ],
-    links: [{ rel: "canonical", href: "/docs" }],
+    links: [canonicalLink("/docs")],
   }),
   component: DocsIndex,
 });

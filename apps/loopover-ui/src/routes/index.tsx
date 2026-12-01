@@ -13,6 +13,7 @@ import { NpmInstall } from "@/components/site/npm-install";
 import { ProofOfPowerStats } from "@/components/site/proof-of-power-stats";
 import { TrustStrip } from "@/components/site/trust-strip";
 import { MCP_PACKAGE_NAME, getLatestMcpVersion, useMcpPackageMetadata } from "@/lib/mcp-package";
+import { canonicalLink } from "@/lib/canonical";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -32,7 +33,7 @@ export const Route = createFileRoute("/")({
       { property: "og:url", content: "/" },
       { property: "og:type", content: "website" },
     ],
-    links: [{ rel: "canonical", href: "/" }],
+    links: [canonicalLink("/")],
   }),
   component: Home,
 });

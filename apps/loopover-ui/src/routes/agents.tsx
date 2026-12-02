@@ -66,7 +66,8 @@ function AgentsPage() {
             </div>
             <h3 className="font-display text-token-lg font-semibold">stdio + remote</h3>
             <p className="mt-1 text-token-sm text-muted-foreground">
-              Run the MCP as a local stdio process, or connect to the remote MCP at the Worker.
+              Run the MCP as a local stdio process, or connect to the remote MCP your self-hosted
+              instance serves.
             </p>
             <div className="mt-4">
               <CodeBlock code={`loopover-mcp --stdio`} />
@@ -74,7 +75,7 @@ function AgentsPage() {
                 <CodeBlock code={`npx -y @loopover/mcp@latest --stdio`} />
               </div>
               <div className="mt-2">
-                <CodeBlock lang="http" code={`https://api.loopover.ai/mcp`} />
+                <CodeBlock lang="http" code={`https://reviews.example.com/mcp`} />
               </div>
             </div>
           </Card>

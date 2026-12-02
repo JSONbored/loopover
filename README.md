@@ -55,8 +55,9 @@ Each surface is controlled separately, and they differ in who holds the switch:
 - **Local CLI** (`@loopover/mcp`) — **opt-in, OFF by default.** Nothing is recorded unless you have run
   `loopover-mcp telemetry enable`; an API key alone is not enough. `loopover-mcp telemetry status` reports the
   current state, and `disable` removes the flag entirely.
-- **Hosted / remote MCP** — a **deployment** setting, not a per-user one: it records when the operator configures
-  `POSTHOG_API_KEY`, which the hosted service does. A self-hosted deployment that leaves it unset records nothing.
+- **Remote MCP** — a **deployment** setting, not a per-user one: it records only when the operator configures
+  `POSTHOG_API_KEY`. A self-hosted deployment that leaves it unset records nothing. (The hosted service at
+  `api.loopover.ai` was retired on 2026-11-30.)
 
 See [Privacy and security](https://loopover.ai/docs/privacy-security) for the full boundary.
 
@@ -97,7 +98,7 @@ See [Tuning your reviews](https://loopover.ai/docs/tuning) for the full flag, se
 | MCP package    | [@loopover/mcp](https://www.npmjs.com/package/@loopover/mcp)                                                         |
 | Engine package | [`@loopover/engine`](packages/loopover-engine/README.md) — shared deterministic logic for the review stack and miner |
 | Miner package  | [`@loopover/miner`](packages/loopover-miner/README.md) — local foundation CLI for the autonomous miner runtime       |
-| API            | [API browser](https://loopover.ai/api) and [OpenAPI JSON](https://api.loopover.ai/openapi.json)                      |
+| API            | [API browser](https://loopover.ai/api) and [OpenAPI JSON](https://loopover.ai/openapi.json)                          |
 | GitHub App     | [Setup docs](https://loopover.ai/docs/github-app) — self-hosting is the only currently available path                |
 
 ## MCP Install

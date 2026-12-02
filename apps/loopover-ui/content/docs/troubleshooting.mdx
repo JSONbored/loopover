@@ -12,9 +12,10 @@ loopover-mcp status
 loopover-mcp whoami`}
 />
 
-Or hit the public API endpoint directly to confirm reachability:
+Or hit your self-hosted instance's health endpoint directly to confirm reachability. LoopOver's hosted
+API, `api.loopover.ai`, was retired on 2026-11-30, so there is no public endpoint to check:
 
-<CodeBlock lang="http" code={`GET https://api.loopover.ai/health`} />
+<CodeBlock lang="http" code={`GET https://reviews.example.com/health`} />
 
 ## Self-host Docker observability
 

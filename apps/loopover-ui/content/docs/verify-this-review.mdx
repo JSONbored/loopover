@@ -14,29 +14,27 @@ its checksum, replay the same scorer over it, and compare what you get against w
 For what each published number *means* — which rows are counted, over what window, and where a
 figure stops supporting a conclusion — see the [fairness methodology](/docs/fairness-methodology).
 For a single command that recomputes the published commitments and exits non-zero if any fail,
-run `npx -p @loopover/mcp loopover-verify`.
+run `npx -p @loopover/mcp loopover-verify --base-url "$ORB"`.
 
-[![Nightly anonymous verification](https://github.com/JSONbored/loopover/actions/workflows/verify-public-claims.yml/badge.svg)](https://github.com/JSONbored/loopover/actions/workflows/verify-public-claims.yml)
+<Callout variant="warn">
+  **LoopOver's hosted service is retired.** `api.loopover.ai`, which served the aggregate stats and
+  eval-score records, and `shots.loopover.ai`, the Orb that held the anchored decision ledger, were
+  retired on 2026-11-30. The [fairness report](/fairness) shows the last stats they published, kept
+  as a snapshot. Every command on this page works against any LoopOver instance, so set `ORB` to a
+  self-hosted one you can reach:
 
-**We run this against ourselves every night** (#9724). That badge is a scheduled job that executes
-the verifier *published on npm* against production, from a runner holding no credentials of any
-kind — the same position you are in. If it is green, an outsider following this page succeeded
-within the last 24 hours. If it is red, something on this page does not currently work, we already
-know, and there is an open issue saying which claim broke. The badge links to every run, including
-the failures; you do not have to take our word for the history.
+  ```bash
+  ORB=https://reviews.example.com   # a self-hosted LoopOver instance
+  ```
+</Callout>
 
-**Two surfaces, because they hold different things** (#9940). The commands on this page use
-`api.loopover.ai`, which serves aggregate stats and eval-score records. The **anchored decision
-ledger** — the hash chain, its signed checkpoints, and the Rekor anchors — lives on the Orb that
-performs the reviews, at `https://shots.loopover.ai`. Point the ledger and anchor checks there:
+The instance that performs the reviews also holds the **anchored decision ledger** — the hash chain,
+its signed checkpoints, and the Rekor anchors:
 
 ```bash
-curl -s https://shots.loopover.ai/v1/public/decision-ledger/verify | jq '{ok, tipSeq, totalCount}'
-npx -p @loopover/mcp loopover-verify --base-url https://shots.loopover.ai
+curl -s "$ORB/v1/public/decision-ledger/verify" | jq '{ok, tipSeq, totalCount}'
+npx -p @loopover/mcp loopover-verify --base-url "$ORB"
 ```
-
-The public API's own ledger is empty by design — it aggregates outcomes Orbs report, rather than
-holding their chains — so a run against it reports the ledger checks as *skipped*, never failed.
 
 Everything below runs read-only against a corpus export and pure functions from `@loopover/engine`.
 Nothing posts anywhere, and nothing needs a LoopOver API key.
@@ -62,7 +60,7 @@ as a checksummed JSON document ([backtest &amp; calibration](/docs/backtest-cali
 that history is recorded):
 
 ```bash
-curl -s "https://api.loopover.ai/v1/public/eval-corpus?ruleId=ai_consensus_defect" > corpus.json
+curl -s "$ORB/v1/public/eval-corpus?ruleId=ai_consensus_defect" > corpus.json
 ```
 
 `ruleId` is required — a corpus only means anything for one rule, and the rule ids are the ones the
@@ -149,12 +147,12 @@ console.log(report);
 ## 4. Compare against the published numbers *(anyone)*
 
 The [fairness report](/fairness) renders each rule's decided-case count and measured precision from
-the public stats endpoint's `rulePrecision` block. That endpoint is served by the API host, not by
-this site, so fetch it absolutely — a bare `/v1/public/stats` resolves against `loopover.ai` and
+the public stats endpoint's `rulePrecision` block. That endpoint is served by a LoopOver instance, not
+by this site, so fetch it from `$ORB` — a bare `/v1/public/stats` resolves against `loopover.ai` and
 404s:
 
 ```bash
-curl -s "https://api.loopover.ai/v1/public/stats" | jq '.rulePrecision'
+curl -s "$ORB/v1/public/stats" | jq '.rulePrecision'
 ```
 
 ### Re-evaluation counts and author-class parity
@@ -163,7 +161,7 @@ The same endpoint publishes `reviewParity` (#9743): how often a verdict was re-e
 whether a pull request faced the same scrutiny regardless of who wrote it.
 
 ```bash
-curl -s "https://api.loopover.ai/v1/public/stats" | jq '.reviewParity'
+curl -s "$ORB/v1/public/stats" | jq '.reviewParity'
 ```
 
 Every figure in that block is computed from `decision_records` alone — the anchored ledger — so you can
@@ -189,7 +187,7 @@ than as a reassuring number.
 `reviewParity`'s sibling, from the same ledger (#9727):
 
 ```bash
-curl -s "https://api.loopover.ai/v1/public/stats" | jq '.automationRate'
+curl -s "$ORB/v1/public/stats" | jq '.automationRate'
 ```
 
 A pull request counts as **automated** only if every verdict for it was a merge or close with no human in
@@ -213,7 +211,7 @@ The same per-rule numbers are also published as digest-committed
 transport — recompute `recordDigest` over the record's own remaining fields and compare:
 
 ```bash
-curl -s "https://api.loopover.ai/v1/public/eval-scores" | jq '.records'
+curl -s "$ORB/v1/public/eval-scores" | jq '.records'
 ```
 
 Each record's `commitments.corpusChecksum` is the checksum of the corpus you downloaded in step 2 —
@@ -221,8 +219,8 @@ the same rule, the same window, the same bytes. So you can close the loop yourse
 read the record, compare.
 
 ```bash
-curl -s "https://api.loopover.ai/v1/public/eval-corpus?ruleId=ai_consensus_defect" | jq -r '.checksum'
-curl -s "https://api.loopover.ai/v1/public/eval-scores" \
+curl -s "$ORB/v1/public/eval-corpus?ruleId=ai_consensus_defect" | jq -r '.checksum'
+curl -s "$ORB/v1/public/eval-scores" \
   | jq -r '.records[] | select(.workUnit.ruleId == "ai_consensus_defect") | .commitments.corpusChecksum'
 ```
 

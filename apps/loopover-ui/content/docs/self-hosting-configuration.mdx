@@ -522,10 +522,10 @@ Rekor transparency log, and a git commit that GH Archive and Software Heritage m
 history back past a published checkpoint would also require forging a signature or fabricating matching
 evidence at an external mirror.
 
-**This is a self-host capability, and only a self-host one.** Hosted review execution is retired, so
-`api.loopover.ai` never decides anything and has no chain of its own to anchor — its ledger endpoints
-answer for an empty chain and say so (`status: "empty_ledger"`). The chain that matters is the one *your*
-instance wrote, so anchoring runs where the decisions were made.
+**This is a self-host capability, and only a self-host one.** Hosted review execution is retired, and the
+hosted API (`api.loopover.ai`) was retired on 2026-11-30; it never decided anything or held a chain of its
+own. The chain that matters is the one *your* instance wrote, so anchoring runs where the decisions were
+made.
 
 Anchoring is **off until you provision a signing key**, and stays silent-but-visible until then: the public
 anchors endpoint reports `status: "unconfigured"` rather than an empty list that could be mistaken for a

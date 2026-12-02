@@ -21,6 +21,12 @@ eyebrow: Self-hosting
   ]}
 />
 
+<Callout variant="warn" title="LoopOver's hosted service is retired">
+  The central Orb broker and the hosted telemetry collector ran on `api.loopover.ai`, which was retired
+  on 2026-11-30. Brokered mode has no broker to enroll with, so use a Direct GitHub App, and point
+  `ORB_COLLECTOR_URL` at a collector you run yourself if you want telemetry exports to land anywhere.
+</Callout>
+
 <Callout variant="safety">
   Direct App mode is the public default: it costs LoopOver nothing to support and can't overrun a
   shared rate-limit budget. Brokered mode routes every token mint through LoopOver's own
@@ -169,7 +175,7 @@ aggregate-only exports.
 <CodeBlock
   filename=".env"
   code={`ORB_ENROLLMENT_SECRET=<issued-once-by-orb>
-ORB_BROKER_URL=https://api.loopover.ai
+ORB_BROKER_URL=<your-broker-origin>  # the hosted broker at api.loopover.ai is retired
 ORB_RELAY_MODE=pull  # or omit for push (the default) -- see "Choosing a relay mode" below`}
 />
 

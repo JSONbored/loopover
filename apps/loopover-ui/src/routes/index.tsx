@@ -476,9 +476,9 @@ args = ["-y", "@loopover/mcp@latest", "--stdio"]`,
     id: "remote",
     label: "Remote MCP",
     audience: "Agents",
-    filename: "endpoint",
+    filename: "your self-hosted instance's endpoint",
     lang: "http",
-    snippet: `https://api.loopover.ai/mcp`,
+    snippet: `https://reviews.example.com/mcp`,
   },
 ];
 

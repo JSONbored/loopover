@@ -173,7 +173,7 @@ function requiresAuthentication(path: string, op: RawOperation): boolean {
 // The reference documents the spec's own servers as text (curl/fetch samples); the static site never calls them.
 function normalizeServers(servers: Array<{ url: string; description?: string }> | undefined) {
   if (!servers || servers.length === 0) {
-    return [{ url: "https://api.loopover.ai", description: "Production" }];
+    return [{ url: "https://reviews.example.com", description: "Your self-hosted instance" }];
   }
   return servers;
 }

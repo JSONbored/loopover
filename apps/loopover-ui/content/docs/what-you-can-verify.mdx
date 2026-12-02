@@ -26,8 +26,7 @@ Every persisted verdict appends to a hash-chained ledger — each row's hash cov
 hash, so any edit to history breaks the chain at a point you can locate.
 
 Run this against **the instance that reviewed the PR** — the host in the review comment's own links.
-A ledger belongs to the runtime that made the decisions, so `api.loopover.ai` is the wrong host to
-ask (see "Which host you ask matters" below):
+A ledger belongs to the runtime that made the decisions (see "Which host you ask matters" below):
 
 ```bash
 ORB=https://orb.example.org   # the instance that reviewed the PR
@@ -72,13 +71,10 @@ Two response fields encode deliberate, published semantics rather than tolerance
 <Callout variant="warn">
   **Which host you ask matters.** A decision ledger belongs to the runtime that *made* the decisions,
   and hosted review execution is retired — only self-host runtimes execute reviews, so each one
-  writes and anchors **its own** chain in its own database. `api.loopover.ai` therefore has no ledger
-  of its own to anchor and never will: its `/v1/public/decision-ledger/*` endpoints answer for an
-  empty chain, and its `anchors` response says so explicitly via `status: "empty_ledger"` rather
-  than an ambiguous empty list.
+  writes and anchors **its own** chain in its own database. LoopOver's hosted API, `api.loopover.ai`,
+  never held a chain of its own, and it was retired on 2026-11-30.
 
-  So every command on this page runs against `$ORB`, the instance whose reviews you are checking —
-  never against `api.loopover.ai`.
+  So every command on this page runs against `$ORB`, the instance whose reviews you are checking.
 
   This is a deliberate boundary, not a gap. Aggregating every instance's records into one central
   chain would produce an anchored artifact that looks *more* authoritative while proving *less*: the
@@ -185,7 +181,7 @@ Every review comment prints its decision record's full 64-character digest, and 
 public:
 
 ```bash
-curl -s "https://api.loopover.ai/v1/public/decision-records/OWNER/REPO/123" | jq
+curl -s "$ORB/v1/public/decision-records/OWNER/REPO/123" | jq
 ```
 
 Returns `{ record, recordDigest }`. The digest is a SHA-256 over the record's canonical JSON — keys
@@ -202,8 +198,8 @@ replayable history — not hand-entered numbers.
 
 This is the walkthrough in [Verify this review](/docs/verify-this-review): export the checksummed
 corpus, verify its checksum, re-run the same public scoring functions from `@loopover/engine`, and
-compare. **Anyone** can now do all of it: the corpus downloads from
-`https://api.loopover.ai/v1/public/eval-corpus?ruleId=...` with no credentials, the checksum check
+compare. **Anyone** can do all of it: the corpus downloads from
+`$ORB/v1/public/eval-corpus?ruleId=...` with no credentials, the checksum check
 imports nothing from LoopOver, and the scorer is a pure function from a published package. The
 downloaded corpus is redacted — `targetKey` is dropped outright rather than hashed, and metadata is
 narrowed to the one `confidence` field the classifier reads — so you can reproduce every number

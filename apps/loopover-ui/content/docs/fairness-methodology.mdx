@@ -19,19 +19,15 @@ Nothing here is a summary of intent. Every rule below is the rule the code imple
   published commitments and prints a PASS/FAIL table. It needs no credentials. See
   [Verify this review](/docs/verify-this-review).
 
-  Two surfaces answer different questions, because they hold different data (#9940). Aggregate
-  stats and eval-score records come from `api.loopover.ai`, the default. The **anchored decision
-  ledger** lives on the Orb that actually reviews — its own hash chain, signed and anchored to
-  Rekor — so ledger and anchor checks need that one:
+  LoopOver's hosted service (`api.loopover.ai` and `shots.loopover.ai`) was retired on 2026-11-30;
+  the fairness report shows the last stats it published, kept as a snapshot. Point the verifier at a
+  self-hosted instance instead. It serves the aggregate stats and eval-score records and, because it
+  performs the reviews, the **anchored decision ledger** too — its own hash chain, signed and anchored
+  to Rekor:
 
   ```bash
-  npx -p @loopover/mcp loopover-verify                                    # stats + eval scores
-  npx -p @loopover/mcp loopover-verify --base-url https://shots.loopover.ai   # ledger + anchors
+  npx -p @loopover/mcp loopover-verify --base-url https://reviews.example.com
   ```
-
-  The public API's own ledger is empty by design: it aggregates outcomes reported by Orbs rather
-  than holding their chains. A verifier run against it reports the ledger checks as *skipped*,
-  not failed.
 </Callout>
 
 ## The three data sources are not interchangeable

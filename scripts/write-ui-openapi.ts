@@ -44,7 +44,9 @@ async function main(): Promise<void> {
   const checkOnly = process.argv.includes("--check");
 
   const spec = buildOpenApiSpec();
-  spec.servers = [{ url: "https://api.loopover.ai", description: "Production" }];
+  // The hosted api.loopover.ai is retired, so the reference documents a self-hosted instance's origin, with the
+  // same placeholder host the self-hosting docs use.
+  spec.servers = [{ url: "https://reviews.example.com", description: "Your self-hosted instance" }];
 
   const current = await readFile(target, "utf8").catch(() => "");
   const currentSpec = parseCurrentSpec(current);

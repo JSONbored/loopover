@@ -27669,8 +27669,8 @@
   },
   "servers": [
     {
-      "url": "https://api.loopover.ai",
-      "description": "Production"
+      "url": "https://reviews.example.com",
+      "description": "Your self-hosted instance"
     }
   ]
 }

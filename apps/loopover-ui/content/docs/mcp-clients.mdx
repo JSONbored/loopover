@@ -4,6 +4,13 @@ description: Configure your coding agent to talk to the LoopOver MCP. Pick stdio
 eyebrow: Get started
 ---
 
+<Callout variant="warn" title="LoopOver's hosted service is retired">
+  The hosted MCP server at `https://api.loopover.ai/mcp` was retired on 2026-11-30. The remote blocks
+  below are what `init-client --mode remote` prints; to use them, replace `https://api.loopover.ai`
+  with your self-hosted instance's origin, and set `LOOPOVER_API_URL` to that origin so the stdio
+  gateway mounts its remote tools from the same place.
+</Callout>
+
 {/* GENERATED:MCP-CLIENT-CONFIG:BEGIN — edit packages/loopover-contract/src/client-config.ts, then `npm run mcp:client-config` */}
 
 ## Generate config

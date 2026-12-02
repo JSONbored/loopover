@@ -9,56 +9,26 @@ This project is maintained with a high review bar. PRs that ignore these guideli
 unrelated work, reintroduce retired architecture, or repeatedly fail the required gates may be
 closed without an extended review cycle.
 
-## What Happens to Your PR (reviewed and acted on automatically)
+## What Happens to Your PR
 
-LoopOver reviews every PR with an automated gate (a GitHub App) and **acts on the outcome within a
-few minutes** — there is no extended human back-and-forth. For a contributor PR (you are not the repo
-owner or an automation bot):
-
-- **Auto-merged** when the gate passes, **all CI is green**, the branch is conflict-free, and any
-  required approvals are satisfied.
-- **Auto-closed (one-shot)** on a clear adverse signal: a failing CI check (including coverage,
-  `codecov/patch`), a gate failure, a base/merge conflict, or a linked issue that is ineligible
-  (assigned to someone else, maintainer-only, or missing a required label). To recover, fix the
-  problem and open a **fresh** PR; **reopening** the closed PR is how you dispute the decision.
-- **Held for a maintainer** (not closed) when CI is still running/unverified — e.g. a first-time fork
-  PR whose Actions await maintainer approval — or when the PR touches a protected/crucial path.
+The automated review gate that used to merge or close pull requests here ran on LoopOver's hosted
+service, which was retired on 2026-11-30, so nothing on this repository acts on a pull request by
+itself any more. CI (`.github/workflows/ci.yml`, with Codecov's `codecov/patch` check) still runs on
+every pull request, and a maintainer merges or closes pull requests by hand when time permits. There is
+no review timing to expect.
 
 So **get it green and correct before you push**: run the full local gate (`npm run test:ci`), keep your
-branch current with `main` (a conflict closes the PR), and link an eligible issue. If you use Claude
-Code or Codex, the `.claude/skills/contributing-to-loopover` skill (and the root `AGENTS.md`) encode
-the whole procedure step by step.
-
-## How Reviews Work (timing, one-shot, and asking for review)
-
-**Timing is typical, not an SLA.** When the LoopOver maintainer agent is operating, most PRs are
-reviewed and auto-merged or auto-closed within **~1 hour of CI finishing**. When the agent is paused or
-under maintenance, manual review **typically takes 24–48 hours, depending on volume**. These are
-observations, not commitments or a service-level guarantee — reviews happen when they happen.
-
-**One-shot, merge-ready as-is.** We do not request changes or iterate on contributor PRs — a PR is
-merged exactly as it stands or it is closed; there is no "changes requested" back-and-forth. Before CI
-we rebase your branch onto `main` with a **merge commit**, then review **after** CI completes — so a
-rebase conflict, or any red CI (including **99% patch coverage, branch-counted, enforced by Codecov**),
-closes the PR. Recover by opening a **fresh, corrected PR**. PRs touching guarded paths (CI config, the
-review engine, migrations, and similar — the set varies) are held for manual review rather than
-auto-acted.
-
-**If you think a verdict was wrong.** Every verdict is independently verifiable offline, wrong closes
-are detected automatically by outcome confirmation rather than by anyone filing a report, and the
-remedy for a contested close is resubmission — a new head SHA earns a fresh verdict through the same
-gate. There is deliberately no human appeals queue; the reasons are written down rather than left
-implicit. See [relationships and recourse](https://loopover.ai/docs/contributor-relationships).
+branch current with `main`, and link an eligible issue. A pull request with red CI, including **99%
+patch coverage, branch-counted**, is not merged. If you use Claude Code or Codex, the
+`.claude/skills/contributing-to-loopover` skill (and the root `AGENTS.md`) encode the procedure step by
+step.
 
 **If we close your PR by mistake, that's on us.** We may reopen or re-review at our discretion as time
 permits — there is no fixed window, and opening a fresh PR is usually fastest.
 
-**Don't ask for or chase reviews.** The queue is automated and best-effort, and every auto-merge or
-auto-close comes with a detailed bot comment on your PR explaining exactly what passed or what was
-wrong — read that first. Do **not** DM, @-mention, or comment asking for a review or status: it will
-not speed anything up and **will deprioritize your PR — expect at least 5 days added to its place in
-the manual queue.** Persistent pestering (here, Discord, or elsewhere) is a conduct violation and may
-get the PR closed and the account blocked.
+**Don't ask for or chase reviews.** Do **not** DM, @-mention, or comment asking for a review or status:
+it will not speed anything up. Persistent pestering (here, Discord, or elsewhere) is a conduct violation
+and may get the PR closed and the account blocked.
 
 **Contributors are limited to 2 open PRs at a time.** Close or wait for one to resolve before opening
 a third.
@@ -275,7 +245,9 @@ MCP:
 - Keep CLI output stable and JSON output parseable.
 - `loopover-mcp init-client --print` supports `codex`, `claude`, `cursor`, and `mcp` (generic
   JSON hosts that use the `mcpServers` shape).
-- MCP package releases are prepared separately and published from protected `mcp-vX.Y.Z` tags.
+- MCP package releases are published by `publish-mcp.yml`, which tags them `mcp-vX.Y.Z`. That
+  workflow and the other release and publish workflows are disabled, so nothing is published until a
+  maintainer re-enables them.
 
 Public GitHub surfaces:
 

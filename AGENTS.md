@@ -14,10 +14,10 @@ process evolves — edits to those files improve both Claude Code and Codex.
 
 ## The five things you must not get wrong
 
-1. **The gate auto-merges and auto-closes — it is not advisory.** A *contributor* PR with red CI
-   (including `codecov/patch`), a gate failure, a base conflict, or an ineligible linked issue is
-   **auto-CLOSED, one-shot** (recovery = open a fresh PR). Green CI + passing gate + mergeable-clean +
-   a valid linked issue is **auto-MERGED**. So make it perfect before you push.
+1. **CI is the only automation that acts on a PR.** The review gate that used to auto-merge and
+   auto-close PRs here ran on LoopOver's hosted service, which was retired on 2026-11-30; a maintainer
+   now merges or closes by hand. A PR with red CI (including `codecov/patch`) is not merged, so make it
+   perfect before you push.
 2. **99% patch coverage, branch-counted.** Aim for **100% of every changed line *and branch*** — test
    both sides of every `??` / ternary / `&&` (a `SUM()` can return `NULL`, so the nullish arm is real),
    plus invariant tests and a regression test for every fix. Codecov measures `src/**` **and**
@@ -36,5 +36,6 @@ process evolves — edits to those files improve both Claude Code and Codex.
    and out of `site/`, `CNAME`, `**/lovable/**`; never edit `CHANGELOG.md` in a normal PR. Contributors
    are also capped at **2 open PRs at a time** — close or wait for one to resolve before opening a third.
 
-The full procedure, the gate disposition matrix, test patterns, the MCP pre-submit predictors
-(`@loopover/mcp`), and the PR template are all in the skill files above — use them.
+The full procedure, the gate disposition matrix (historical: the gate no longer runs here), test
+patterns, the MCP pre-submit predictors (`@loopover/mcp`), and the PR template are all in the skill
+files above — use them.

@@ -12,6 +12,11 @@ description: >-
 
 # Contributing to LoopOver — the one-shot PR playbook
 
+> **The loopover gate no longer runs on this repository.** It ran on LoopOver's hosted service, which
+> was retired on 2026-11-30. CI and Codecov still run on every pull request, and a maintainer merges or
+> closes by hand. The gate sections below describe how a self-hosted LoopOver instance behaves, not
+> anything that acts on pull requests here.
+
 LoopOver merges through an **automated, one-shot review**: the loopover gate (a GitHub App that
 posts a check run + a single review verdict) and a **strict CI suite gated by Codecov**. There is no
 human ping-pong and no "fix it in review" — **the PR must be perfect before you push.** This skill is

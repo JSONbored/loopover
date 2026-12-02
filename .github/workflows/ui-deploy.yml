@@ -77,6 +77,7 @@ jobs:
           echo "prerendered pages: $(find apps/loopover-ui/dist/client -name '*.html' | wc -l)"
           test -s apps/loopover-ui/dist/client/index.html
           test -s apps/loopover-ui/dist/client/404.html
+          echo "sitemap URLs: $(grep -c '<loc>' apps/loopover-ui/dist/client/sitemap.xml)"
 
       - name: Deploy loopover.ai
         if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}

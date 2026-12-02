@@ -245,7 +245,7 @@ MCP:
 - Keep CLI output stable and JSON output parseable.
 - `loopover-mcp init-client --print` supports `codex`, `claude`, `cursor`, and `mcp` (generic
   JSON hosts that use the `mcpServers` shape).
-- MCP package releases are published from protected `mcp-vX.Y.Z` tags by `publish-mcp.yml`. That
+- MCP package releases are published by `publish-mcp.yml`, which tags them `mcp-vX.Y.Z`. That
   workflow and the other release and publish workflows are disabled, so nothing is published until a
   maintainer re-enables them.
 

@@ -27,7 +27,7 @@ function run(args: readonly string[]): { status: number; stdout: string; stderr:
   try {
     // tsx, not bare node: the repo's script family uses `.js` specifiers between sibling scripts (the
     // NodeNext convention tsc enforces), which only tsx resolves back to their `.ts` sources -- the same
-    // runner .github/workflows/calibration-advisory.yml uses for the sibling backtest CLIs.
+    // runner the sibling backtest CLIs are run with.
     const stdout = execFileSync(
       join(process.cwd(), "node_modules/.bin/tsx"),
       [join(process.cwd(), "scripts/attested-backtest-run.ts"), ...args],

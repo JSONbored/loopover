@@ -105,10 +105,15 @@ See [Tuning your reviews](https://loopover.ai/docs/tuning) for the full flag, se
 
 ```sh
 npm install -g @loopover/mcp@latest
+export LOOPOVER_API_URL=https://reviews.example.com  # your self-hosted instance
 loopover-mcp login
 loopover-mcp doctor
 loopover-mcp --stdio
 ```
+
+`LOOPOVER_API_URL` is required: the hosted API at `api.loopover.ai` was retired on 2026-11-30. The next
+`@loopover/mcp` release has no default API URL and says so when none is set; the release on npm today still
+falls back to the retired host, so set the variable either way.
 
 Print editor/client snippets:
 

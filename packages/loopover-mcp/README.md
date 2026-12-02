@@ -14,8 +14,14 @@ Public npm:
 
 ```sh
 npm install -g @loopover/mcp@latest
+export LOOPOVER_API_URL=https://reviews.example.com  # your self-hosted instance
 loopover-mcp login
 ```
+
+There is no default API URL. LoopOver's hosted API (`https://api.loopover.ai`) was retired on 2026-11-30, so set
+`LOOPOVER_API_URL`, or save an `apiUrl` in your profile, to the instance you run; a command that needs the API
+without one stops and says so, and a saved `apiUrl` naming the retired host is ignored. `loopover-verify` likewise
+needs `--base-url`. This lands in the next release: the version on npm today still falls back to the retired host.
 
 From a local checkout:
 
@@ -355,13 +361,13 @@ Claude Desktop / Claude Code, in `claude_desktop_config.json`:
 }
 ```
 
-- Run `loopover-mcp login` before starting the client; without a session you get the local-git tools only, plus an advisory resource explaining how to get the rest.
+- Set `LOOPOVER_API_URL` to your self-hosted instance and run `loopover-mcp login` before starting the client; without a session you get the local-git tools only, plus an advisory resource explaining how to get the rest.
 - Pass `--no-remote` to keep the server purely local and skip the remote mount entirely.
 - Assumes `loopover-mcp` is on your PATH; pass `--command /absolute/path/to/loopover-mcp` if your client does not inherit your shell PATH.
 
 #### Remote streamable-http
 
-For agents that run in the cloud, or anywhere you do not want a local Node process. Connects straight to the hosted server; the local-git tools are not available over this transport because there is no local checkout to read.
+For agents that run in the cloud, or anywhere you do not want a local Node process. Connects straight to your self-hosted instance (replace `https://reviews.example.com` with its origin); the local-git tools are not available over this transport because there is no local checkout to read.
 
 Claude Desktop / Claude Code, in `.mcp.json`:
 
@@ -370,7 +376,7 @@ Claude Desktop / Claude Code, in `.mcp.json`:
   "mcpServers": {
     "loopover": {
       "type": "http",
-      "url": "https://api.loopover.ai/mcp",
+      "url": "https://reviews.example.com/mcp",
       "headers": {
         "Authorization": "Bearer ${LOOPOVER_API_TOKEN}"
       }
@@ -382,7 +388,7 @@ Claude Desktop / Claude Code, in `.mcp.json`:
 - Authenticates with a bearer token read from `LOOPOVER_API_TOKEN` — the same variable the CLI honors. Set it in the environment your client starts in; never paste the token into the config file.
 - Tools whose work is a local git operation are absent here by design. Use the stdio mode if you need them.
 
-The remote endpoint is `https://api.loopover.ai/mcp` — the same URL `/.well-known/mcp.json` advertises.
+The remote endpoint is `/mcp` on your self-hosted instance (`https://reviews.example.com/mcp` above) — the same URL its `/.well-known/mcp.json` advertises.
 
 <!-- GENERATED:MCP-CLIENT-CONFIG:END -->
 

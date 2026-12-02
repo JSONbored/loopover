@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  DEFAULT_LOOPOVER_API_URL,
   DEFAULT_PROFILE_NAME,
+  LEGACY_LOOPOVER_API_URLS,
+  MISSING_LOOPOVER_API_URL_MESSAGE,
+  RETIRED_LOOPOVER_API_URL,
+  SELF_HOSTED_API_URL_PLACEHOLDER,
   canonicalProfileName,
   loopoverConfigPath,
   parseLoopoverConfig,
@@ -117,24 +120,36 @@ describe("resolveLoopoverApiUrl", () => {
     expect(resolveLoopoverApiUrl({}, { apiUrl: "https://config.example" }, {})).toBe("https://config.example");
   });
 
-  it("REGRESSION: keeps looking past a LEGACY profile apiUrl instead of dropping to the default", () => {
+  it("REGRESSION: keeps looking past a LEGACY profile apiUrl instead of stopping at it", () => {
     // The divergence the two hand-copies had (#8854/#9521): @loopover/mcp stopped at the legacy value
     // and returned the default, masking a perfectly good top-level override.
     expect(resolveLoopoverApiUrl({}, { apiUrl: "https://config.example" }, { apiUrl: "https://gittensory-api.aethereal.dev" })).toBe("https://config.example");
   });
 
-  it("returns the default when every candidate is legacy", () => {
+  it("returns null when every candidate is legacy", () => {
     expect(
       resolveLoopoverApiUrl({}, { apiUrl: "https://gittensory-api.zeronode.workers.dev" }, { apiUrl: "https://gittensory-api.aethereal.dev" }),
-    ).toBe(DEFAULT_LOOPOVER_API_URL);
+    ).toBeNull();
+  });
+
+  it("skips a login saved against the retired hosted API, which no longer answers", () => {
+    expect(LEGACY_LOOPOVER_API_URLS.has(RETIRED_LOOPOVER_API_URL)).toBe(true);
+    expect(resolveLoopoverApiUrl({}, {}, { apiUrl: "https://api.loopover.ai/" })).toBeNull();
+    expect(resolveLoopoverApiUrl({}, { apiUrl: "https://config.example" }, { apiUrl: RETIRED_LOOPOVER_API_URL })).toBe("https://config.example");
   });
 
   it.each([
     ["a non-string apiUrl", { apiUrl: 42 }],
     ["a whitespace-only apiUrl", { apiUrl: "   " }],
     ["an undefined profile", undefined],
-  ])("skips %s and returns the default when nothing else is configured", (_label, profile) => {
-    expect(resolveLoopoverApiUrl({}, {}, profile)).toBe(DEFAULT_LOOPOVER_API_URL);
+  ])("skips %s and returns null when nothing else is configured: there is no default host", (_label, profile) => {
+    expect(resolveLoopoverApiUrl({}, {}, profile)).toBeNull();
+  });
+
+  it("names the retired host, the variable to set and the placeholder in its missing-URL message", () => {
+    expect(MISSING_LOOPOVER_API_URL_MESSAGE).toContain(RETIRED_LOOPOVER_API_URL);
+    expect(MISSING_LOOPOVER_API_URL_MESSAGE).toContain("LOOPOVER_API_URL");
+    expect(MISSING_LOOPOVER_API_URL_MESSAGE).toContain(SELF_HOSTED_API_URL_PLACEHOLDER);
   });
 
   it("exposes 'default' as the default profile name both bins fall back to", () => {

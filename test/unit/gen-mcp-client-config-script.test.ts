@@ -52,7 +52,8 @@ describe("the generated README sections (#9526)", () => {
     const section = stdioReadmeSection();
     expect(section).toContain(CONNECTION_MODE_SPEC.stdio.title);
     expect(section).toContain(CONNECTION_MODE_SPEC.remote.title);
-    expect(section).toContain("https://api.loopover.ai/mcp");
+    expect(section).toContain("https://reviews.example.com/mcp");
+    expect(section).not.toContain("api.loopover.ai");
   });
 
   it("the miner README's combined block registers BOTH servers and stays valid JSON", () => {

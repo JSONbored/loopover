@@ -62,20 +62,24 @@ function loopoverSessionToken(env: NodeJS.ProcessEnv): string | null {
   return profileSessionToken(activeLoopoverProfile(env));
 }
 
-function loopoverApiUrl(env: NodeJS.ProcessEnv): string {
+/** The configured LoopOver API origin, or null when none is set (the hosted default it once had is retired). */
+function loopoverApiUrl(env: NodeJS.ProcessEnv): string | null {
   return resolveLoopoverApiUrl(env, readLoopoverConfig(env), activeLoopoverProfile(env));
 }
 
 /**
  * Same loopover-mcp session + API URL posture `resolveGitHubToken` uses for backend calls (#6487).
- * Returns null when there is no session token on disk (fully-standalone AMS / no `loopover-mcp login`).
+ * Returns null when there is no session token on disk (fully-standalone AMS / no `loopover-mcp login`) or no
+ * API URL configured (LOOPOVER_API_URL or the profile's apiUrl).
  */
 export function resolveLoopoverBackendSession(
   env: NodeJS.ProcessEnv = process.env,
 ): { apiUrl: string; sessionToken: string } | null {
   const sessionToken = loopoverSessionToken(env);
   if (!sessionToken) return null;
-  return { apiUrl: loopoverApiUrl(env), sessionToken };
+  const apiUrl = loopoverApiUrl(env);
+  if (!apiUrl) return null;
+  return { apiUrl, sessionToken };
 }
 
 async function fetchLiveGitHubTokenFromSession(
@@ -105,9 +109,9 @@ let cachedToken: string | undefined;
 
 /**
  * Resolve a GitHub token for AMS's git operations (#6116). Returns null when nothing is available: no
- * GITHUB_TOKEN override, no loopover-mcp session on disk, or the session-token fetch fails for any reason --
- * callers already treat a missing token as "git operations requiring auth will fail," the same failure mode
- * as before this feature existed.
+ * GITHUB_TOKEN override, no loopover-mcp session on disk, no API URL configured, or the session-token fetch
+ * fails for any reason -- callers already treat a missing token as "git operations requiring auth will fail,"
+ * the same failure mode as before this feature existed.
  */
 export async function resolveGitHubToken(
   env: NodeJS.ProcessEnv = process.env,
@@ -117,8 +121,10 @@ export async function resolveGitHubToken(
   if (cachedToken) return cachedToken;
   const sessionToken = loopoverSessionToken(env);
   if (!sessionToken) return null;
+  const apiUrl = loopoverApiUrl(env);
+  if (!apiUrl) return null;
   const fetchImpl = options.fetchImpl ?? (fetch as GitHubTokenResolutionFetch);
-  const fetched = await fetchLiveGitHubTokenFromSession(sessionToken, loopoverApiUrl(env), fetchImpl);
+  const fetched = await fetchLiveGitHubTokenFromSession(sessionToken, apiUrl, fetchImpl);
   if (fetched) cachedToken = fetched;
   return fetched;
 }
@@ -130,11 +136,11 @@ export function resetGitHubTokenResolutionForTesting(): void {
 
 /**
  * Offline-only check: does resolveGitHubToken have ANYTHING to try (a GITHUB_TOKEN override, or a
- * loopover-mcp session recorded on disk), without making the network call resolveGitHubToken itself would
+ * loopover-mcp session recorded on disk with an API URL to use it against), without making the network call resolveGitHubToken itself would
  * make to actually verify it still works. For `doctor`/`status`-style diagnostics (status.js's
  * checkGitHubTokenPresent), which are deliberately offline-only -- a genuinely expired or revoked session
  * still reports "present" here; only an actual attempt (or resolveGitHubToken itself) discovers that.
  */
 export function hasGitHubTokenSource(env: NodeJS.ProcessEnv = process.env): boolean {
-  return Boolean(env.GITHUB_TOKEN) || Boolean(loopoverSessionToken(env));
+  return Boolean(env.GITHUB_TOKEN) || (Boolean(loopoverSessionToken(env)) && Boolean(loopoverApiUrl(env)));
 }

@@ -1,4 +1,5 @@
 import { createPrivateKey } from "node:crypto";
+import { MISSING_ORB_BROKER_URL_MESSAGE } from "@loopover/contract/orb-broker";
 import { CRON_INTERVAL_MIN_MS } from "./cron-alignment";
 import { currentAnchorKey, parseAnchorPublicKeys } from "../review/ledger-anchor";
 import { parseLedgerContentWaiver, parseLedgerUnchainedWaiver } from "../review/decision-record";
@@ -347,6 +348,10 @@ export function preflightEnv(env: SelfHostPreflightEnv): SelfHostPreflightResult
   }
 
   const hasOrbBroker = Boolean(nonBlank(env.ORB_ENROLLMENT_SECRET));
+  // Brokered mode exchanges with ORB_BROKER_URL on every token mint; it has no default since the hosted broker
+  // retired, so an enrollment without one would fail every GitHub call. Say so at boot instead.
+  if (hasOrbBroker && !nonBlank(env.ORB_BROKER_URL))
+    addProblem(problems, "ORB_BROKER_URL", MISSING_ORB_BROKER_URL_MESSAGE);
   if (!hasPartialGitHubApp && !hasOrbBroker) {
     if (!nonBlank(env.SELFHOST_SETUP_TOKEN))
       addProblem(

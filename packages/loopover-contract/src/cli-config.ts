@@ -22,15 +22,30 @@
  * repo built locally, and CI failed on a module that had never been committed. Do not rename it back.
  */
 
-export const DEFAULT_LOOPOVER_API_URL = "https://api.loopover.ai";
+/**
+ * LoopOver's hosted API, retired on 2026-11-30. It was the shipped default; nothing defaults to an API URL
+ * now, because the only LoopOver API left to call is one an operator runs themselves.
+ */
+export const RETIRED_LOOPOVER_API_URL = "https://api.loopover.ai";
+
+/** The placeholder origin the docs use for a self-hosted instance. It only fills examples; nothing calls it. */
+export const SELF_HOSTED_API_URL_PLACEHOLDER = "https://reviews.example.com";
+
+/** What a CLI says when it needs the API and no URL is configured. */
+export const MISSING_LOOPOVER_API_URL_MESSAGE =
+  `No LoopOver API URL is configured. The hosted API (${RETIRED_LOOPOVER_API_URL}) was retired on 2026-11-30, so ` +
+  `set LOOPOVER_API_URL to your self-hosted instance's origin (for example ${SELF_HOSTED_API_URL_PLACEHOLDER}), ` +
+  "or save it as a profile's apiUrl.";
 
 /**
  * API URLs that used to be the shipped default. A config still naming one is a stale artifact of an
- * older install, not a deliberate override, so resolution SKIPS them rather than honoring them.
+ * older install, not a deliberate override, so resolution SKIPS them rather than honoring them. The
+ * retired hosted API is one: a login saved against it can no longer reach anything.
  */
 export const LEGACY_LOOPOVER_API_URLS: ReadonlySet<string> = new Set([
   "https://gittensory-api.zeronode.workers.dev",
   "https://gittensory-api.aethereal.dev",
+  RETIRED_LOOPOVER_API_URL,
 ]);
 
 export const DEFAULT_PROFILE_NAME = "default";
@@ -121,7 +136,9 @@ export function profileSessionToken(profile: LoopoverConfigProfile | undefined):
 
 /**
  * The API URL to call: LOOPOVER_API_URL, else the active profile's apiUrl, else the config's top-level
- * apiUrl, else the default -- skipping any LEGACY_LOOPOVER_API_URLS entry at every step.
+ * apiUrl -- skipping any LEGACY_LOOPOVER_API_URLS entry at every step -- else null. There is no default:
+ * a caller that needs the API reports MISSING_LOOPOVER_API_URL_MESSAGE instead of calling a host that
+ * no longer answers.
  *
  * The fall-THROUGH matters and is the behavior the two copies had drifted on (#9521). @loopover/mcp
  * picked the profile apiUrl if present and fell straight to the default when it was legacy, so a stale
@@ -133,7 +150,7 @@ export function resolveLoopoverApiUrl(
   env: LoopoverConfigEnv,
   config: LoopoverConfig,
   profile: LoopoverConfigProfile | undefined,
-): string {
+): string | null {
   if (env.LOOPOVER_API_URL) return env.LOOPOVER_API_URL.replace(/\/+$/, "");
   for (const candidate of [profile?.apiUrl, config.apiUrl]) {
     if (typeof candidate === "string" && candidate.trim()) {
@@ -141,5 +158,5 @@ export function resolveLoopoverApiUrl(
       if (!LEGACY_LOOPOVER_API_URLS.has(normalized)) return normalized;
     }
   }
-  return DEFAULT_LOOPOVER_API_URL;
+  return null;
 }

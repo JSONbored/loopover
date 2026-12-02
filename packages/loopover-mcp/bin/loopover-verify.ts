@@ -26,7 +26,11 @@ import {
   type VerifiableEvalRecord,
 } from "../lib/verify-public-claims.js";
 
-const defaultApiUrl = "https://api.loopover.ai";
+/** What a run with no `--base-url` is told. There is no default: the hosted API it once verified
+ *  (https://api.loopover.ai) was retired on 2026-11-30, so the instance to verify has to be named. */
+export const MISSING_BASE_URL_MESSAGE =
+  "--base-url is required: LoopOver's hosted API (https://api.loopover.ai) was retired on 2026-11-30, so name " +
+  "the instance to verify, for example --base-url https://reviews.example.com";
 
 /** Per-request timeout. A verifier that hangs forever on one unreachable surface is worse than one that
  *  reports that surface as unreachable and carries on with the rest. */
@@ -41,7 +45,7 @@ function usage(): string {
     "Usage: npx -p @loopover/mcp loopover-verify [options]",
     "",
     "Options:",
-    "  --base-url <url>   API base to verify (default: " + defaultApiUrl + ")",
+    "  --base-url <url>   API base to verify (required, e.g. https://reviews.example.com)",
     "  --json             emit machine-readable results instead of a table",
     "  --help             show this message",
     "",
@@ -50,10 +54,11 @@ function usage(): string {
   ].join("\n");
 }
 
-/** Read `--base-url`, normalising away a trailing slash so path joins cannot double up. */
-export function parseBaseUrl(args: readonly string[], fallback = defaultApiUrl): { ok: true; baseUrl: string } | { ok: false; error: string } {
+/** Read `--base-url` (else `fallback`, else a usage error), normalising away a trailing slash so path joins
+ *  cannot double up. */
+export function parseBaseUrl(args: readonly string[], fallback?: string): { ok: true; baseUrl: string } | { ok: false; error: string } {
   const index = args.indexOf("--base-url");
-  if (index === -1) return { ok: true, baseUrl: fallback.replace(/\/+$/, "") };
+  if (index === -1) return fallback ? { ok: true, baseUrl: fallback.replace(/\/+$/, "") } : { ok: false, error: MISSING_BASE_URL_MESSAGE };
   const value = args[index + 1];
   if (value === undefined || value.startsWith("--")) return { ok: false, error: "--base-url requires a URL" };
   try {
@@ -103,7 +108,7 @@ export async function runVerify(args: readonly string[], baseUrlOverride?: strin
     process.stdout.write(`${usage()}\n`);
     return 0;
   }
-  const parsed = parseBaseUrl(args, baseUrlOverride ?? defaultApiUrl);
+  const parsed = parseBaseUrl(args, baseUrlOverride);
   if (!parsed.ok) return reportCliFailure(wantsJson, parsed.error);
   const { baseUrl } = parsed;
 

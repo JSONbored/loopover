@@ -1,8 +1,8 @@
 // Gateway mode: the stdio server mounts the REMOTE server's tools (#9526).
 //
 // One stdio entry, every tool a session entitles you to. Without this a contributor configures the stdio
-// server for local-git tools and separately points something at `https://api.loopover.ai/mcp` for the rest —
-// two configs for what is one product.
+// server for local-git tools and separately points something at their instance's `/mcp` for the rest — two
+// configs for what is one product.
 //
 // Name collisions cannot happen by construction, and that is a property of #9518's registry rather than a
 // check here: post-migration a tool name is either locality `local-git` (served locally) or `remote`
@@ -13,6 +13,8 @@
 // Offline or unauthenticated is NOT an error. A contributor with no session, or on a plane, gets the local
 // tools and one advisory — never a server that fails to start. That is the whole reason the mount is
 // best-effort: the gateway is an enhancement, and an enhancement that can break startup is a liability.
+
+import { MISSING_LOOPOVER_API_URL_MESSAGE } from "@loopover/contract/cli-config";
 
 /** The subset of a remote `tools/list` entry this needs. Schemas come across the wire; nothing is duplicated. */
 export type RemoteToolDescriptor = {
@@ -31,6 +33,7 @@ export type GatewayFetch = (
 ) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }>;
 
 export type GatewayMountInput = {
+  /** The configured API origin. Empty ⇒ no instance to ask (there is no hosted default), no request attempted. */
   apiUrl: string;
   /** The session token from `loopover-mcp login`. Absent ⇒ local tools only, no request attempted. */
   token: string | null;
@@ -49,6 +52,8 @@ export type GatewayMountResult =
 export const GATEWAY_UNAUTHENTICATED_ADVISORY =
   "Remote tools are not mounted: no LoopOver session on this machine. Run `loopover-mcp login` and restart your client to use the full tool set. Local tools are available now.";
 
+export const GATEWAY_NO_API_URL_ADVISORY = `Remote tools are not mounted: ${MISSING_LOOPOVER_API_URL_MESSAGE} Local tools are available now.`;
+
 export const GATEWAY_DISABLED_ADVISORY =
   "Remote tools are not mounted: gateway mode was disabled with --no-remote. Local tools are available; drop the flag and restart your client to mount the remote tool set.";
 
@@ -66,6 +71,7 @@ const DEFAULT_TIMEOUT_MS = 5_000;
  * remote-controlled and has no business in a local advisory string.
  */
 export async function discoverRemoteTools(input: GatewayMountInput): Promise<GatewayMountResult> {
+  if (!input.apiUrl) return { status: "unavailable", advisory: GATEWAY_NO_API_URL_ADVISORY };
   if (!input.token) return { status: "unauthenticated", advisory: GATEWAY_UNAUTHENTICATED_ADVISORY };
 
   let response: Awaited<ReturnType<GatewayFetch>>;

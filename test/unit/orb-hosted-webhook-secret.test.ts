@@ -5,6 +5,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { resetHostedWebhookSecretCacheForTests, resolveOrbWebhookSecret } from "../../src/orb/hosted-webhook-secret";
 
+/** ORB_BROKER_URL has no default since the hosted broker retired, so every exchange here names one. */
+const BROKER = "https://broker.example";
+
 function captureFetch(handler: (url: string) => Response | Promise<Response>): { fetchImpl: typeof fetch; calls: string[] } {
   const calls: string[] = [];
   const fetchImpl = (async (url: RequestInfo | URL) => {
@@ -46,10 +49,10 @@ describe("resolveOrbWebhookSecret", () => {
       Response.json({ secretValue: JSON.stringify({ database: { host: "h" }, orbWebhookSecret: "whsec_brokered" }), secretType: "tenant_db_credential" }),
     );
 
-    const secret = await resolveOrbWebhookSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "orbsec_tenant" }, fetchImpl);
+    const secret = await resolveOrbWebhookSecret({ ORB_BROKER_URL: BROKER, LOOPOVER_TENANT_SECRET_TOKEN: "orbsec_tenant" }, fetchImpl);
 
     expect(secret).toBe("whsec_brokered");
-    expect(calls).toEqual(["https://api.loopover.ai/v1/orb/token"]);
+    expect(calls).toEqual(["https://broker.example/v1/orb/token"]);
   });
 
   it("caches a successful resolution -- a second call never hits the broker again", async () => {
@@ -57,8 +60,8 @@ describe("resolveOrbWebhookSecret", () => {
       Response.json({ secretValue: JSON.stringify({ database: {}, orbWebhookSecret: "whsec_cached" }) }),
     );
 
-    const first = await resolveOrbWebhookSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl);
-    const second = await resolveOrbWebhookSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl);
+    const first = await resolveOrbWebhookSecret({ ORB_BROKER_URL: BROKER, LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl);
+    const second = await resolveOrbWebhookSecret({ ORB_BROKER_URL: BROKER, LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl);
 
     expect(first).toBe("whsec_cached");
     expect(second).toBe("whsec_cached");
@@ -72,8 +75,8 @@ describe("resolveOrbWebhookSecret", () => {
     });
     const { fetchImpl, calls } = captureFetch(() => pendingResponse);
 
-    const first = resolveOrbWebhookSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl);
-    const second = resolveOrbWebhookSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl);
+    const first = resolveOrbWebhookSecret({ ORB_BROKER_URL: BROKER, LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl);
+    const second = resolveOrbWebhookSecret({ ORB_BROKER_URL: BROKER, LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl);
     resolveResponse(Response.json({ secretValue: JSON.stringify({ database: {}, orbWebhookSecret: "whsec_concurrent" }) }));
 
     expect(await first).toBe("whsec_concurrent");
@@ -90,8 +93,8 @@ describe("resolveOrbWebhookSecret", () => {
         : Response.json({ secretValue: JSON.stringify({ database: {}, orbWebhookSecret: "whsec_recovered" }) });
     });
 
-    const first = await resolveOrbWebhookSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl);
-    const second = await resolveOrbWebhookSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl);
+    const first = await resolveOrbWebhookSecret({ ORB_BROKER_URL: BROKER, LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl);
+    const second = await resolveOrbWebhookSecret({ ORB_BROKER_URL: BROKER, LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl);
 
     expect(first).toBeUndefined(); // fails closed, matching handleOrbWebhook's own convention -- never throws
     expect(second).toBe("whsec_recovered");
@@ -101,7 +104,7 @@ describe("resolveOrbWebhookSecret", () => {
   it("resolves to undefined (fails closed) when the bundled payload is not valid JSON", async () => {
     const { fetchImpl } = captureFetch(() => Response.json({ secretValue: "not json at all" }));
 
-    const secret = await resolveOrbWebhookSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl);
+    const secret = await resolveOrbWebhookSecret({ ORB_BROKER_URL: BROKER, LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl);
 
     expect(secret).toBeUndefined();
   });
@@ -109,7 +112,7 @@ describe("resolveOrbWebhookSecret", () => {
   it("resolves to undefined (fails closed) when the bundled payload has no orbWebhookSecret (e.g. an AMS tenant's own bundle)", async () => {
     const { fetchImpl } = captureFetch(() => Response.json({ secretValue: JSON.stringify({ database: { host: "h" } }) }));
 
-    const secret = await resolveOrbWebhookSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl);
+    const secret = await resolveOrbWebhookSecret({ ORB_BROKER_URL: BROKER, LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl);
 
     expect(secret).toBeUndefined();
   });
@@ -117,9 +120,18 @@ describe("resolveOrbWebhookSecret", () => {
   it("resolves to undefined (fails closed) when the bundled orbWebhookSecret is present but not a string", async () => {
     const { fetchImpl } = captureFetch(() => Response.json({ secretValue: JSON.stringify({ orbWebhookSecret: 12345 }) }));
 
-    const secret = await resolveOrbWebhookSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl);
+    const secret = await resolveOrbWebhookSecret({ ORB_BROKER_URL: BROKER, LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl);
 
     expect(secret).toBeUndefined();
+  });
+
+  it("resolves to undefined (fails closed) with no network call when a token is set but ORB_BROKER_URL is not", async () => {
+    const { fetchImpl, calls } = captureFetch(() => {
+      throw new Error("fetch should never be called without a broker to call");
+    });
+
+    await expect(resolveOrbWebhookSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl)).resolves.toBeUndefined();
+    expect(calls).toEqual([]);
   });
 
   it("resolves to undefined (fails closed), never throws, when the broker itself is unreachable", async () => {
@@ -127,7 +139,7 @@ describe("resolveOrbWebhookSecret", () => {
       throw new Error("network down");
     }) as typeof fetch;
 
-    await expect(resolveOrbWebhookSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl)).resolves.toBeUndefined();
+    await expect(resolveOrbWebhookSecret({ ORB_BROKER_URL: BROKER, LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl)).resolves.toBeUndefined();
   });
 
   it("resolves to undefined (fails closed), never throws, when a non-Error value is thrown (defensive ?? branch)", async () => {
@@ -137,17 +149,17 @@ describe("resolveOrbWebhookSecret", () => {
       throw "not an Error instance";
     }) as typeof fetch;
 
-    await expect(resolveOrbWebhookSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl)).resolves.toBeUndefined();
+    await expect(resolveOrbWebhookSecret({ ORB_BROKER_URL: BROKER, LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl)).resolves.toBeUndefined();
   });
 
   it("resetHostedWebhookSecretCacheForTests clears a cached value so the NEXT call re-exchanges (test hygiene)", async () => {
     const { fetchImpl, calls } = captureFetch(() => Response.json({ secretValue: JSON.stringify({ orbWebhookSecret: "whsec_a" }) }));
-    await resolveOrbWebhookSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl);
+    await resolveOrbWebhookSecret({ ORB_BROKER_URL: BROKER, LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl);
     expect(calls.length).toBe(1);
 
     resetHostedWebhookSecretCacheForTests();
 
-    await resolveOrbWebhookSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl);
+    await resolveOrbWebhookSecret({ ORB_BROKER_URL: BROKER, LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl);
     expect(calls.length).toBe(2);
   });
 });

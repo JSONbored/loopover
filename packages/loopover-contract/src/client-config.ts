@@ -9,7 +9,7 @@
 // So the grid lives here, as data, and every surface renders it: `init-client --print` reads this, and
 // scripts/gen-mcp-client-config.ts writes the docs and README blocks from it under a --check drift guard.
 // Adding a host or a mode is one entry in this file, and every surface that describes it moves together.
-import { DEFAULT_LOOPOVER_API_URL } from "./cli-config.js";
+import { SELF_HOSTED_API_URL_PLACEHOLDER } from "./cli-config.js";
 
 /** How a client reaches LoopOver. Ordered as a reader should consider them: local default first. */
 export const CONNECTION_MODES = ["stdio", "remote", "miner"] as const;
@@ -84,8 +84,11 @@ export type ConnectionModeSpec = {
   notes: readonly string[];
 };
 
-/** The remote endpoint. Same origin the server card advertises, so the two can never disagree. */
-export const REMOTE_MCP_URL = `${DEFAULT_LOOPOVER_API_URL}/mcp`;
+/**
+ * The remote endpoint, on the docs' placeholder origin: a self-hosted instance serves it at `/mcp`, and a
+ * reader replaces the origin with their instance's. The hosted endpoint this used to name is retired.
+ */
+export const REMOTE_MCP_URL = `${SELF_HOSTED_API_URL_PLACEHOLDER}/mcp`;
 
 /**
  * The env var the remote endpoint's bearer token comes from.
@@ -106,7 +109,7 @@ export const CONNECTION_MODE_SPEC: Record<ConnectionMode, ConnectionModeSpec> = 
     command: "loopover-mcp",
     args: ["--stdio"],
     notes: [
-      "Run `loopover-mcp login` before starting the client; without a session you get the local-git tools only, plus an advisory resource explaining how to get the rest.",
+      "Set `LOOPOVER_API_URL` to your self-hosted instance and run `loopover-mcp login` before starting the client; without a session you get the local-git tools only, plus an advisory resource explaining how to get the rest.",
       "Pass `--no-remote` to keep the server purely local and skip the remote mount entirely.",
       "Assumes `loopover-mcp` is on your PATH; pass `--command /absolute/path/to/loopover-mcp` if your client does not inherit your shell PATH.",
     ],
@@ -114,7 +117,7 @@ export const CONNECTION_MODE_SPEC: Record<ConnectionMode, ConnectionModeSpec> = 
   remote: {
     title: "Remote streamable-http",
     summary:
-      "For agents that run in the cloud, or anywhere you do not want a local Node process. Connects straight to the hosted server; the local-git tools are not available over this transport because there is no local checkout to read.",
+      "For agents that run in the cloud, or anywhere you do not want a local Node process. Connects straight to your self-hosted instance (replace `https://reviews.example.com` with its origin); the local-git tools are not available over this transport because there is no local checkout to read.",
     serverKey: "loopover",
     transport: "http",
     args: [],
@@ -126,7 +129,7 @@ export const CONNECTION_MODE_SPEC: Record<ConnectionMode, ConnectionModeSpec> = 
   miner: {
     title: "Miner stdio",
     summary:
-      "AMS's own local state-visibility tools, as a separate stdio server. It stays separate on purpose: it reads this machine's SQLite state and shares no code or network path with the hosted server.",
+      "AMS's own local state-visibility tools, as a separate stdio server. It stays separate on purpose: it reads this machine's SQLite state and shares no code or network path with the API server.",
     serverKey: "loopover-miner",
     transport: "stdio",
     command: "loopover-miner-mcp",

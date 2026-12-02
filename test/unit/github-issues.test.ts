@@ -56,7 +56,7 @@ describe("createInstallationIssue", () => {
       const url = input.toString();
       const method = init?.method ?? "GET";
       calls.push(`${method} ${url}`);
-      if (url === "https://api.loopover.ai/v1/orb/token") {
+      if (url === "https://broker.example/v1/orb/token") {
         return Response.json({ token: "brokered-token", installationId: 123, expiresAt: new Date(Date.now() + 3_600_000).toISOString(), permissions: {} });
       }
       if (url.endsWith("/repos/JSONbored/loopover/issues") && method === "POST") {
@@ -71,7 +71,7 @@ describe("createInstallationIssue", () => {
     const result = await createInstallationIssue(env, 123, "JSONbored/loopover", { title: "t", body: "b" });
 
     expect(result).toEqual({ number: 777, url: "https://github.com/JSONbored/loopover/issues/777" });
-    expect(calls.some((call) => call === "POST https://api.loopover.ai/v1/orb/token")).toBe(true);
+    expect(calls.some((call) => call === "POST https://broker.example/v1/orb/token")).toBe(true);
   });
 
   it("omits the labels field when none are provided", async () => {

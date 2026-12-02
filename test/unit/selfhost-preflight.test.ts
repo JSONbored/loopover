@@ -1,5 +1,7 @@
 import { generateKeyPairSync } from "node:crypto";
 
+import { MISSING_ORB_BROKER_URL_MESSAGE } from "@loopover/contract/orb-broker";
+
 import {
   assertSelfHostPreflight,
   formatSelfHostPreflightError,
@@ -75,8 +77,18 @@ describe("self-host environment preflight (#2080)", () => {
       preflightEnv({
         REDIS_URL: "redis://redis:6379",
         ORB_ENROLLMENT_SECRET: "orb-secret",
+        ORB_BROKER_URL: "https://broker.example",
       }),
     ).toEqual({ ok: true, problems: [] });
+  });
+
+  it("requires ORB_BROKER_URL with an Orb broker enrollment, since the hosted broker it defaulted to is retired", () => {
+    expect(
+      preflightEnv({
+        REDIS_URL: "redis://redis:6379",
+        ORB_ENROLLMENT_SECRET: "orb-secret",
+      }),
+    ).toEqual({ ok: false, problems: [{ var: "ORB_BROKER_URL", message: MISSING_ORB_BROKER_URL_MESSAGE }] });
   });
 
   it("requires PUBLIC_API_ORIGIN to be a parseable bare HTTPS origin", () => {

@@ -103,7 +103,9 @@ export function stdioReadmeSection(): string {
     for (const note of spec.notes) lines.push(`- ${note}`);
     lines.push("");
   }
-  lines.push(`The remote endpoint is \`${REMOTE_MCP_URL}\` — the same URL \`/.well-known/mcp.json\` advertises.`);
+  lines.push(
+    `The remote endpoint is \`/mcp\` on your self-hosted instance (\`${REMOTE_MCP_URL}\` above) — the same URL its \`/.well-known/mcp.json\` advertises.`,
+  );
   return lines.join("\n");
 }
 

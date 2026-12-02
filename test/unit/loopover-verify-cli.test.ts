@@ -41,9 +41,12 @@ afterEach(() => {
 });
 
 describe("parseBaseUrl", () => {
-  it("defaults, strips a trailing slash, and accepts an explicit http(s) base", async () => {
+  it("requires a base, strips a trailing slash, and accepts an explicit http(s) base", async () => {
     const { parseBaseUrl } = await loadCli();
-    expect(parseBaseUrl([])).toEqual({ ok: true, baseUrl: "https://api.loopover.ai" });
+    const missing = parseBaseUrl([]);
+    expect(missing.ok).toBe(false);
+    expect(!missing.ok && missing.error).toMatch(/--base-url is required: .*api\.loopover\.ai\) was retired/);
+    expect(parseBaseUrl([], "https://fallback.test/")).toEqual({ ok: true, baseUrl: "https://fallback.test" });
     expect(parseBaseUrl(["--base-url", "https://example.test/"])).toEqual({ ok: true, baseUrl: "https://example.test" });
     expect(parseBaseUrl(["--base-url", "http://localhost:8787"])).toEqual({ ok: true, baseUrl: "http://localhost:8787" });
   });
@@ -60,6 +63,17 @@ describe("parseBaseUrl", () => {
 });
 
 describe("runVerify", () => {
+  it("exits 2 without touching the network when no --base-url is given", async () => {
+    const { runVerify } = await loadCli();
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const code = await runVerify([]);
+    expect(code).toBe(2);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(String(errors.mock.calls[0]?.[0])).toContain("--base-url is required");
+  });
+
   it("prints usage and exits 0 for --help without touching the network", async () => {
     const { runVerify } = await loadCli();
     const fetchSpy = vi.fn();

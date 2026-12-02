@@ -475,7 +475,7 @@ export const SELFHOST_ENV_REFERENCE_ROWS: SelfHostEnvReferenceRow[] = [
   },
   {
     name: "ORB_BROKER_URL",
-    firstReference: "src/server.ts",
+    firstReference: "src/selfhost/preflight.ts",
   },
   {
     name: "ORB_COLLECTOR_INSTANCE_SECRET",
@@ -847,7 +847,7 @@ export const SELFHOST_ENV_REFERENCE_MARKDOWN = [
   "| `ORB_AIR_GAP` | `src/selfhost/orb-collector.ts` |",
   "| `ORB_ANONYMIZE` | `src/selfhost/orb-collector.ts` |",
   "| `ORB_APP_ID` | `src/selfhost/orb-collector.ts` |",
-  "| `ORB_BROKER_URL` | `src/server.ts` |",
+  "| `ORB_BROKER_URL` | `src/selfhost/preflight.ts` |",
   "| `ORB_COLLECTOR_INSTANCE_SECRET` | `src/selfhost/orb-collector.ts` |",
   "| `ORB_COLLECTOR_TOKEN` | `src/selfhost/orb-collector.ts` |",
   "| `ORB_COLLECTOR_URL` | `src/selfhost/orb-collector.ts` |",

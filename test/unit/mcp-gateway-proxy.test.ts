@@ -39,6 +39,8 @@ let client: Client;
 
 beforeAll(async () => {
   vi.stubEnv("LOOPOVER_API_TOKEN", "test-session-token");
+  // Read once at module load; there is no default API URL since the hosted one retired.
+  vi.stubEnv("LOOPOVER_API_URL", "https://reviews.example.com");
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => ({

@@ -1,7 +1,6 @@
 {
   "packages/loopover-contract/src/cli-config.ts": 2,
   "packages/loopover-engine/src/signals/engine.ts": 2,
-  "packages/loopover-mcp/bin/loopover-mcp.ts": 2,
   "src/api/routes.ts": 2,
   "src/db/repositories.ts": 1,
   "src/env.d.ts": 3,

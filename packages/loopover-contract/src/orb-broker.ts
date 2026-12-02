@@ -16,8 +16,14 @@
  * must stay Workers-safe (see its tsconfig's `"types": []`).
  */
 
-/** The Orb's hosted broker base; override (ORB_BROKER_URL) only to point at a private loopover deployment. */
-export const DEFAULT_ORB_BROKER_URL = "https://api.loopover.ai";
+/**
+ * What a brokered caller is told when ORB_BROKER_URL is unset. The hosted broker it used to default to
+ * (https://api.loopover.ai) was retired on 2026-11-30, so there is no default: brokered mode needs a broker
+ * the operator names.
+ */
+export const MISSING_ORB_BROKER_URL_MESSAGE =
+  "ORB_BROKER_URL is not set. LoopOver's hosted broker (https://api.loopover.ai) was retired on 2026-11-30, so " +
+  "set ORB_BROKER_URL to a broker you run, or use a Direct GitHub App instead of brokered mode.";
 
 /**
  * The broker's cold token mint can take many seconds when GitHub is throttling the App; allow headroom
@@ -38,7 +44,8 @@ function isLocalBrokerHost(hostname: string): boolean {
  * or fragment, and https unless it targets localhost development.
  */
 export function orbBrokerBaseUrl(env: { ORB_BROKER_URL?: string | undefined }): string {
-  const raw = env.ORB_BROKER_URL ?? DEFAULT_ORB_BROKER_URL;
+  const raw = env.ORB_BROKER_URL;
+  if (!raw) throw new Error(MISSING_ORB_BROKER_URL_MESSAGE);
   let url: URL;
   try {
     url = new URL(raw);

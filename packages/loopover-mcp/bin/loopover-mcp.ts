@@ -14,7 +14,7 @@ import {
   type ParameterisedApiResponse,
   type ValidatedApiPath,
 } from "@loopover/contract/api-schemas";
-import type { LoopoverConfig } from "@loopover/contract/cli-config";
+import { LEGACY_LOOPOVER_API_URLS, MISSING_LOOPOVER_API_URL_MESSAGE, type LoopoverConfig } from "@loopover/contract/cli-config";
 import { branchEligibilityFields, validateFocusManifestSchema } from "@loopover/contract/api-requests";
 import {
   CLIENT_HOSTS,
@@ -204,11 +204,6 @@ function resolveOwnPackageFile(specifier: string): string {
 // literals, so a release bump never has a second place to forget.
 const ownPackageJson = JSON.parse(readFileSync(resolveOwnPackageFile("@loopover/mcp/package.json"), "utf8"));
 
-const defaultApiUrl = "https://api.loopover.ai";
-const legacyDefaultApiUrls = new Set([
-  "https://gittensory-api.zeronode.workers.dev",
-  "https://gittensory-api.aethereal.dev",
-]);
 const packageName = ownPackageJson.name;
 const packageVersion = ownPackageJson.version;
 const npmRegistryUrl = (process.env.LOOPOVER_NPM_REGISTRY_URL ?? "https://registry.npmjs.org").replace(/\/+$/, "");
@@ -519,7 +514,9 @@ const requestedProfileName = cliOptionValue(cliArgs, "profile") ?? process.env.L
 const activeProfileName = selectProfileName(config, requestedProfileName);
 const activeProfile = config.profiles?.[activeProfileName] ?? {};
 const configuredApiUrl = typeof activeProfile.apiUrl === "string" ? activeProfile.apiUrl.replace(/\/+$/, "") : typeof config.apiUrl === "string" ? config.apiUrl.replace(/\/+$/, "") : undefined;
-const apiUrl = (process.env.LOOPOVER_API_URL ?? (configuredApiUrl && !legacyDefaultApiUrls.has(configuredApiUrl) ? configuredApiUrl : defaultApiUrl)).replace(/\/+$/, "");
+// No default: the hosted API this once fell back to (api.loopover.ai) is retired, and a saved URL naming it or an
+// older default is skipped as stale. Empty means unset; apiFetch refuses with MISSING_LOOPOVER_API_URL_MESSAGE.
+const apiUrl = (process.env.LOOPOVER_API_URL ?? (configuredApiUrl && !LEGACY_LOOPOVER_API_URLS.has(configuredApiUrl) ? configuredApiUrl : "")).replace(/\/+$/, "");
 
 
 // #7756: stdio mirror of the remote loopover_get_repo_onboarding_pack shape (src/mcp/server.ts) + the
@@ -4618,7 +4615,7 @@ async function logout(options: CliOptions) {
   if (hasPersistedConfigState(nextConfig)) saveConfig(nextConfig);
   else if (existsSync(configPath)) rmSync(configPath, { force: true });
   const decisionPackCache = clearDecisionPackCache();
-  const payload = { status: "logged_out", profile: all ? "all" : profileName, apiUrl, remote: remote.length > 0 ? remote : null, decisionPackCache };
+  const payload = { status: "logged_out", profile: all ? "all" : profileName, apiUrl: apiUrl || null, remote: remote.length > 0 ? remote : null, decisionPackCache };
   if (options.json) process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
   else process.stdout.write(all ? "Logged out all profiles.\n" : `Logged out profile ${profileName}.\n`);
 }
@@ -4741,7 +4738,7 @@ async function status(options: CliOptions) {
   const apiCompatibility = compatibility.evaluation;
   const decisionPackCache = inspectDecisionPackCache();
   const payload = {
-    apiUrl,
+    apiUrl: apiUrl || null,
     package: pkg,
     apiCompatibility,
     compatibility: compatibility.report,
@@ -4757,7 +4754,7 @@ async function status(options: CliOptions) {
   if (options.json) process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
   else {
     process.stdout.write(`${packageName}: ${packageVersion}${pkg.latestVersion ? ` (latest ${pkg.latestVersion})` : ""}\n`);
-    process.stdout.write(`API: ${apiUrl}\n`);
+    process.stdout.write(`API: ${apiUrl || "(not set)"}\n`);
     process.stdout.write(`Profile: ${activeProfileName}\n`);
     process.stdout.write(`API health: ${health?.status ?? "unknown"}\n`);
     process.stdout.write(`Auth: ${auth.status}${auth.login ? ` (${auth.login})` : ""}\n`);
@@ -4938,7 +4935,7 @@ async function doctor(options: CliOptions) {
   const nextCommand = checklist.find((group) => group.id === "next_command")?.nextCommand;
   const payload = {
     status: statusValue,
-    apiUrl,
+    apiUrl: apiUrl || null,
     profile: profilePublicState(activeProfileName),
     config: { configured: existsSync(configPath), activeProfile: activeProfileName, profileCount: profileList(config).length },
     decisionPackCache,
@@ -5208,10 +5205,10 @@ function selectProfileName(currentConfig: LoopoverConfig, requestedName: any) {
 function resolvedApiUrlSource() {
   if (process.env.LOOPOVER_API_URL) return "environment";
   const profileApiUrl = typeof activeProfile.apiUrl === "string" ? activeProfile.apiUrl.replace(/\/+$/, "") : undefined;
-  if (profileApiUrl && !legacyDefaultApiUrls.has(profileApiUrl)) return "profile";
+  if (profileApiUrl && !LEGACY_LOOPOVER_API_URLS.has(profileApiUrl)) return "profile";
   const globalApiUrl = typeof config.apiUrl === "string" ? config.apiUrl.replace(/\/+$/, "") : undefined;
-  if (globalApiUrl && !legacyDefaultApiUrls.has(globalApiUrl)) return "config";
-  return "default";
+  if (globalApiUrl && !LEGACY_LOOPOVER_API_URLS.has(globalApiUrl)) return "config";
+  return "unset";
 }
 
 function resolvedConfigPathSource() {
@@ -5252,7 +5249,7 @@ function telemetryState(currentConfig = config) {
 // and which source supplied it?".
 function configCommand(options: CliOptions) {
   const payload = {
-    apiUrl,
+    apiUrl: apiUrl || null,
     apiUrlSource: resolvedApiUrlSource(),
     activeProfile: activeProfileName,
     profileCount: profileList(config).length,
@@ -5269,7 +5266,7 @@ function configCommand(options: CliOptions) {
     process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
     return;
   }
-  process.stdout.write(`API URL: ${payload.apiUrl} (${payload.apiUrlSource})\n`);
+  process.stdout.write(`API URL: ${payload.apiUrl ?? "(not set)"} (${payload.apiUrlSource})\n`);
   process.stdout.write(`Active profile: ${payload.activeProfile} (${payload.profileCount} configured)\n`);
   process.stdout.write(`Config file: ${payload.configured ? "present" : "absent"} (location: ${payload.configPathSource})\n`);
   process.stdout.write(`Cache dir: ${payload.cacheDirSource}\n`);
@@ -5991,6 +5988,11 @@ async function apiDelete(path: string, body: unknown) {
  * auth/device endpoints whose 200s the document still describes inline (#9531).
  */
 async function apiFetch(path: string, init: RequestInit, options: { token?: string; auth?: boolean; timeoutMs?: number } = {}): Promise<any> {
+  if (!apiUrl) {
+    const error: any = new Error(MISSING_LOOPOVER_API_URL_MESSAGE);
+    error.code = "missing_api_url";
+    throw error;
+  }
   const token = options.token ?? getApiToken();
   if (options.auth !== false && !token) {
     const error: any = new Error("Run `loopover-mcp login`, or set LOOPOVER_API_TOKEN, LOOPOVER_MCP_TOKEN, or LOOPOVER_TOKEN before starting the MCP wrapper.");

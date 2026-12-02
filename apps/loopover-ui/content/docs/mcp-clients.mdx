@@ -6,9 +6,10 @@ eyebrow: Get started
 
 <Callout variant="warn" title="LoopOver's hosted service is retired">
   The hosted MCP server at `https://api.loopover.ai/mcp` was retired on 2026-11-30. The remote blocks
-  below are what `init-client --mode remote` prints; to use them, replace `https://api.loopover.ai`
-  with your self-hosted instance's origin, and set `LOOPOVER_API_URL` to that origin so the stdio
-  gateway mounts its remote tools from the same place.
+  below use the placeholder `https://reviews.example.com`: replace it with your self-hosted instance's
+  origin, and set `LOOPOVER_API_URL` to that origin so the stdio gateway mounts its remote tools from
+  the same place. The next `@loopover/mcp` release prints these blocks and has no default API URL; the
+  release on npm today still prints and falls back to `api.loopover.ai`.
 </Callout>
 
 {/* GENERATED:MCP-CLIENT-CONFIG:BEGIN — edit packages/loopover-contract/src/client-config.ts, then `npm run mcp:client-config` */}
@@ -39,7 +40,7 @@ loopover-mcp init-client --print vscode --mode miner`}
 
 The recommended default. Runs `loopover-mcp` on your machine, keeps auth and git analysis local, and — once you have run `loopover-mcp login` — mounts the remote tool set too, so one entry serves every tool your session entitles you to.
 
-- Run `loopover-mcp login` before starting the client; without a session you get the local-git tools only, plus an advisory resource explaining how to get the rest.
+- Set `LOOPOVER_API_URL` to your self-hosted instance and run `loopover-mcp login` before starting the client; without a session you get the local-git tools only, plus an advisory resource explaining how to get the rest.
 - Pass `--no-remote` to keep the server purely local and skip the remote mount entirely.
 - Assumes `loopover-mcp` is on your PATH; pass `--command /absolute/path/to/loopover-mcp` if your client does not inherit your shell PATH.
 
@@ -116,7 +117,7 @@ args = ["--stdio"]`}
 
 ## Remote streamable-http
 
-For agents that run in the cloud, or anywhere you do not want a local Node process. Connects straight to the hosted server; the local-git tools are not available over this transport because there is no local checkout to read.
+For agents that run in the cloud, or anywhere you do not want a local Node process. Connects straight to your self-hosted instance (replace `https://reviews.example.com` with its origin); the local-git tools are not available over this transport because there is no local checkout to read.
 
 - Authenticates with a bearer token read from `LOOPOVER_API_TOKEN` — the same variable the CLI honors. Set it in the environment your client starts in; never paste the token into the config file.
 - Tools whose work is a local git operation are absent here by design. Use the stdio mode if you need them.
@@ -127,7 +128,7 @@ For agents that run in the cloud, or anywhere you do not want a local Node proce
   filename="~/.codex/config.toml"
   lang="toml"
   code={`[mcp_servers.loopover]
-url = "https://api.loopover.ai/mcp"
+url = "https://reviews.example.com/mcp"
 bearer_token_env_var = "LOOPOVER_API_TOKEN"`}
 />
 
@@ -142,7 +143,7 @@ Codex releases before its RMCP client became the default also need `experimental
   "mcpServers": {
     "loopover": {
       "type": "http",
-      "url": "https://api.loopover.ai/mcp",
+      "url": "https://reviews.example.com/mcp",
       "headers": {
         "Authorization": "Bearer \${LOOPOVER_API_TOKEN}"
       }
@@ -160,7 +161,7 @@ Codex releases before its RMCP client became the default also need `experimental
   "mcpServers": {
     "loopover": {
       "type": "http",
-      "url": "https://api.loopover.ai/mcp",
+      "url": "https://reviews.example.com/mcp",
       "headers": {
         "Authorization": "Bearer \${LOOPOVER_API_TOKEN}"
       }
@@ -178,7 +179,7 @@ Codex releases before its RMCP client became the default also need `experimental
   "servers": {
     "loopover": {
       "type": "http",
-      "url": "https://api.loopover.ai/mcp",
+      "url": "https://reviews.example.com/mcp",
       "headers": {
         "Authorization": "Bearer \${LOOPOVER_API_TOKEN}"
       }
@@ -189,7 +190,7 @@ Codex releases before its RMCP client became the default also need `experimental
 
 ## Miner stdio
 
-AMS's own local state-visibility tools, as a separate stdio server. It stays separate on purpose: it reads this machine's SQLite state and shares no code or network path with the hosted server.
+AMS's own local state-visibility tools, as a separate stdio server. It stays separate on purpose: it reads this machine's SQLite state and shares no code or network path with the API server.
 
 - Takes no flags and needs no login — everything it reads is already on this machine.
 - A dual-role operator runs this alongside the stdio gateway; the two entries coexist in one client config.

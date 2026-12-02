@@ -110,8 +110,10 @@ Every verdict is independently verifiable without asking anyone's permission and
 credentials. Start at [verify this review](/docs/verify-this-review), or run:
 
 ```bash
-npx -p @loopover/mcp loopover-verify
+npx -p @loopover/mcp loopover-verify --base-url https://reviews.example.com
 ```
+
+Replace the URL with the instance that reviewed your pull request.
 
 This is the first stop for "I think this is wrong", and it is deliberately first: it does not depend
 on anyone agreeing with you. If a published commitment does not recompute, that is a fact you can

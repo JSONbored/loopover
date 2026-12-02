@@ -53,7 +53,7 @@ describe("loopover-mcp CLI — basics", () => {
     process.env.LOOPOVER_SKIP_NPM_VERSION_CHECK = "1";
     mod = (await import(BIN_MODULE)) as unknown as BinModule;
     // ...and delete the module-load ones right after import: the kept subprocess tests below assert DEFAULT
-    // config provenance (apiUrlSource "default"), which an inherited LOOPOVER_API_URL would break.
+    // config provenance (apiUrlSource "unset"), which an inherited LOOPOVER_API_URL would break.
     delete process.env.LOOPOVER_API_URL;
     delete process.env.LOOPOVER_CONFIG_DIR;
   }, 120_000);
@@ -351,7 +351,7 @@ describe("loopover-mcp CLI — basics", () => {
 
   it("reports resolved configuration provenance via config", () => {
     const payload = JSON.parse(run(["config", "--json"])) as {
-      apiUrl: string;
+      apiUrl: string | null;
       apiUrlSource: string;
       activeProfile: string;
       profileCount: number;
@@ -362,9 +362,10 @@ describe("loopover-mcp CLI — basics", () => {
       tokenSource: string;
       sourceUpload: { default: boolean; enabled: boolean; source: string; supported: boolean };
     };
-    // The run() harness sets LOOPOVER_CONFIG_DIR but no API URL or token.
-    expect(payload.apiUrl).toBe("https://api.loopover.ai");
-    expect(payload.apiUrlSource).toBe("default");
+    // The run() harness sets LOOPOVER_CONFIG_DIR but no API URL or token, and there is no default API URL
+    // since the hosted one retired.
+    expect(payload.apiUrl).toBeNull();
+    expect(payload.apiUrlSource).toBe("unset");
     expect(payload.activeProfile).toBe("default");
     expect(payload.profileCount).toBeGreaterThanOrEqual(1);
     expect(payload.configured).toBe(false);

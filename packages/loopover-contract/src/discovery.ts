@@ -79,7 +79,7 @@ export type ServerCardInput = {
   /** The server's semantic version. Sourced from @loopover/mcp's package.json — never hand-bumped here. */
   version: string;
   deployment: DiscoveryDeployment;
-  /** Absolute base URL this deployment answers on, e.g. `https://api.loopover.ai`. */
+  /** Absolute base URL this deployment answers on, e.g. `https://reviews.example.com`. */
   baseUrl: string;
   tools: readonly McpToolDefinition[];
   /**

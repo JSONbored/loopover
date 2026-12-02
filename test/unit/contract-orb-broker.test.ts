@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  DEFAULT_ORB_BROKER_URL,
+  MISSING_ORB_BROKER_URL_MESSAGE,
   ORB_BROKER_TIMEOUT_MS,
   fetchBrokeredStoredSecret,
   orbBrokerBaseUrl,
@@ -10,13 +10,17 @@ import {
 // used to own a copy of this. The copies had already drifted on the local-host list, in a function whose
 // entire job is deciding where a bootstrap credential may be sent -- so it is pinned here directly.
 
+const BROKER = "https://broker.example";
+
 function jsonResponse(body: unknown, init: { status?: number } = {}) {
   return new Response(JSON.stringify(body), { status: init.status ?? 200, headers: { "content-type": "application/json" } });
 }
 
 describe("orbBrokerBaseUrl", () => {
-  it("defaults to the hosted broker when ORB_BROKER_URL is unset", () => {
-    expect(orbBrokerBaseUrl({})).toBe(DEFAULT_ORB_BROKER_URL);
+  it("refuses an unset or empty ORB_BROKER_URL, naming the retired hosted broker: there is no default", () => {
+    expect(() => orbBrokerBaseUrl({})).toThrow(MISSING_ORB_BROKER_URL_MESSAGE);
+    expect(() => orbBrokerBaseUrl({ ORB_BROKER_URL: "" })).toThrow(MISSING_ORB_BROKER_URL_MESSAGE);
+    expect(MISSING_ORB_BROKER_URL_MESSAGE).toContain("https://api.loopover.ai");
   });
 
   it("returns the bare origin for a root-path URL, with no trailing slash", () => {
@@ -62,7 +66,7 @@ describe("fetchBrokeredStoredSecret", () => {
 
   it("defaults secretType to an empty string when the broker omits it", async () => {
     const fetchImpl = vi.fn(async () => jsonResponse({ secretValue: "v" }));
-    await expect(fetchBrokeredStoredSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl as unknown as typeof fetch)).resolves.toEqual({
+    await expect(fetchBrokeredStoredSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "t", ORB_BROKER_URL: BROKER }, fetchImpl as unknown as typeof fetch)).resolves.toEqual({
       secretValue: "v",
       secretType: "",
     });
@@ -70,21 +74,21 @@ describe("fetchBrokeredStoredSecret", () => {
 
   it("sends an empty bearer rather than the string 'undefined' when no token is configured", async () => {
     const fetchImpl = vi.fn(async () => jsonResponse({ secretValue: "v", secretType: "t" }));
-    await fetchBrokeredStoredSecret({}, fetchImpl as unknown as typeof fetch);
+    await fetchBrokeredStoredSecret({ ORB_BROKER_URL: BROKER }, fetchImpl as unknown as typeof fetch);
     const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
     expect((init.headers as Record<string, string>).authorization).toBe("Bearer ");
   });
 
   it("throws with the status on a non-OK exchange, leaking no body", async () => {
     const fetchImpl = vi.fn(async () => jsonResponse({ error: "enrollment revoked" }, { status: 403 }));
-    await expect(fetchBrokeredStoredSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl as unknown as typeof fetch)).rejects.toThrow(
+    await expect(fetchBrokeredStoredSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "t", ORB_BROKER_URL: BROKER }, fetchImpl as unknown as typeof fetch)).rejects.toThrow(
       "Orb broker stored-secret exchange failed (403).",
     );
   });
 
   it("throws when a 200 body carries no secretValue", async () => {
     const fetchImpl = vi.fn(async () => jsonResponse({ secretType: "tenant_db_credential" }));
-    await expect(fetchBrokeredStoredSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "t" }, fetchImpl as unknown as typeof fetch)).rejects.toThrow(
+    await expect(fetchBrokeredStoredSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "t", ORB_BROKER_URL: BROKER }, fetchImpl as unknown as typeof fetch)).rejects.toThrow(
       "did not include a secretValue",
     );
   });

@@ -357,7 +357,7 @@ describe("self-host monitored recurring work", () => {
     await expect(
       drainOrbRelayWithMonitor({
         state,
-        relayEnv: { ORB_ENROLLMENT_SECRET: "s" },
+        relayEnv: { ORB_ENROLLMENT_SECRET: "s", ORB_BROKER_URL: "https://orb.example" },
         env: {} as Env,
         drain: (relayEnv, ack) => drainOrbRelay(relayEnv, ack, (async () => new Response("down", { status: 503 })) as typeof fetch),
         enqueue: vi.fn(),

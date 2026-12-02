@@ -375,7 +375,7 @@ describe("loopover-miner doctor — credential presence checks (#5170)", () => {
       const root = tempRoot();
       writeFileSync(
         join(root, "config.json"),
-        JSON.stringify({ profiles: { default: { session: { token: "session-token" } } } }),
+        JSON.stringify({ profiles: { default: { apiUrl: "https://reviews.example.com", session: { token: "session-token" } } } }),
       );
       const check = checkGitHubTokenPresent({ LOOPOVER_CONFIG_DIR: root });
       expect(check).toMatchObject({

@@ -12,6 +12,15 @@ responses were consumed as `any`.
 This package is the one place those contracts live. **A shape declared here is never restated
 elsewhere.**
 
+## No hosted defaults
+
+Nothing here defaults to LoopOver's hosted API or Orb broker (`https://api.loopover.ai`), which were retired on
+2026-11-30. `resolveLoopoverApiUrl` returns `null` when no URL is configured, with
+`MISSING_LOOPOVER_API_URL_MESSAGE` for callers to report, and `orbBrokerBaseUrl` throws
+`MISSING_ORB_BROKER_URL_MESSAGE` when `ORB_BROKER_URL` is unset. The generated client config uses the
+self-hosted placeholder `https://reviews.example.com`. The next release carries this; the version on npm today
+still exports the old defaults.
+
 ## Why a separate package
 
 It is a **leaf**: its only runtime dependency is `zod`, and it imports no node builtins, so it is

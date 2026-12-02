@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   GATEWAY_DISABLED_ADVISORY,
+  GATEWAY_NO_API_URL_ADVISORY,
   GATEWAY_UNAUTHENTICATED_ADVISORY,
   discoverRemoteTools,
   gatewayAdvisoryResource,
@@ -25,7 +26,7 @@ function respondingWith(payload: unknown, init: { ok?: boolean; status?: number 
 
 function input(overrides: Partial<Parameters<typeof discoverRemoteTools>[0]> = {}) {
   return {
-    apiUrl: "https://api.loopover.ai",
+    apiUrl: "https://reviews.example.com",
     token: "session-token",
     localToolNames: new Set<string>(),
     fetchImpl: respondingWith({ result: { tools: REMOTE_TOOLS } }),
@@ -49,6 +50,17 @@ describe("discovery requires a session (#9526)", () => {
   });
 });
 
+describe("discovery requires an API URL", () => {
+  it("reports unavailable WITHOUT making a request when no API URL is configured, saying how to set one", async () => {
+    const fetchImpl = respondingWith({ result: { tools: [] } });
+    const result = await discoverRemoteTools(input({ apiUrl: "", fetchImpl }));
+    expect(result).toEqual({ status: "unavailable", advisory: GATEWAY_NO_API_URL_ADVISORY });
+    expect(fetchImpl, "there is no hosted default to call").not.toHaveBeenCalled();
+    expect(GATEWAY_NO_API_URL_ADVISORY).toContain("LOOPOVER_API_URL");
+    expect(GATEWAY_NO_API_URL_ADVISORY).toContain("Local tools are available");
+  });
+});
+
 describe("a successful mount (#9526)", () => {
   it("returns the remote tools and calls the remote's own tools/list with the session bearer", async () => {
     const fetchImpl = respondingWith({ result: { tools: REMOTE_TOOLS } });
@@ -60,15 +72,15 @@ describe("a successful mount (#9526)", () => {
     ]);
 
     const [url, init] = (fetchImpl as unknown as { mock: { calls: [string, { headers: Record<string, string>; body: string }][] } }).mock.calls[0]!;
-    expect(url).toBe("https://api.loopover.ai/mcp");
+    expect(url).toBe("https://reviews.example.com/mcp");
     expect(init.headers.authorization).toBe("Bearer session-token");
     expect(JSON.parse(init.body).method).toBe("tools/list");
   });
 
   it("trims a trailing slash rather than requesting a doubled path", async () => {
     const fetchImpl = respondingWith({ result: { tools: [] } });
-    await discoverRemoteTools(input({ apiUrl: "https://api.loopover.ai/", fetchImpl }));
-    expect((fetchImpl as unknown as { mock: { calls: [string][] } }).mock.calls[0]![0]).toBe("https://api.loopover.ai/mcp");
+    await discoverRemoteTools(input({ apiUrl: "https://reviews.example.com/", fetchImpl }));
+    expect((fetchImpl as unknown as { mock: { calls: [string][] } }).mock.calls[0]![0]).toBe("https://reviews.example.com/mcp");
   });
 
   it("SKIPS a remote tool whose name the local server already serves — local wins", async () => {

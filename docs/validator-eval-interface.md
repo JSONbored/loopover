@@ -115,15 +115,12 @@ validator diffing two records sees the version move, without depending on having
 One command. No credentials, no account, no coordination with us:
 
 ```bash
-npx -p @loopover/mcp loopover-verify
+npx -p @loopover/mcp loopover-verify --base-url https://reviews.example.com
 ```
 
+`--base-url` names the instance to verify (the hosted API was retired on 2026-11-30, so there is no default).
 It fetches the public surfaces, **recomputes** every commitment locally, and exits non-zero if any claim
 fails. It never calls back to ask whether we passed — a deployment cannot pass by asserting that it passed.
-
-Since #9724 we run it against ourselves nightly, from a runner holding no credentials of any kind, so the
-tool is exercised against production continuously rather than only when someone thinks to look. If it is
-failing, there is an open issue saying which claim broke.
 
 **What a validator must trust:** our published signing key, and that the corpus we publish is the corpus we
 scored. The second is exactly what `corpusChecksum` is for — and why the #9962 fix mattered.

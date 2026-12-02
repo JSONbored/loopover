@@ -194,6 +194,9 @@ export function createTestEnv(overrides: Partial<Env> = {}): Env {
     // manifest resolution, silently merging the bundled autonomy:{...auto} block into that test's settings.
     // Tests that DO want self-repo matching set this explicitly to their own fixture's repo name.
     LOOPOVER_DRIFT_ISSUE_REPO: "test-harness/no-self-repo-match",
+    // The Orb broker a brokered test (ORB_ENROLLMENT_SECRET set) exchanges with: ORB_BROKER_URL has no default
+    // since the hosted broker at api.loopover.ai retired, and an unset one fails before any fetch.
+    ORB_BROKER_URL: "https://broker.example",
     PUBLIC_API_ORIGIN: "https://api.loopover.ai",
     PUBLIC_SITE_ORIGIN: "https://loopover.ai",
     INTERNAL_JOB_TOKEN: "dev-internal-token",

@@ -12,6 +12,10 @@ import {
   registerOrbRelayTarget,
   registerOrbRelayTargetWithRetry,
 } from "../../src/orb/broker-client";
+import { MISSING_ORB_BROKER_URL_MESSAGE } from "@loopover/contract/orb-broker";
+
+/** The broker every brokered call here names: ORB_BROKER_URL has no default since the hosted one retired. */
+const BROKER = "https://broker.example";
 
 /** A fetch stub that records the URL + init and returns a fixed response. */
 function captureFetch(resp: Response): { fetchImpl: typeof fetch; calls: { url: string; init?: RequestInit | undefined }[] } {
@@ -31,11 +35,11 @@ describe("isOrbBrokerMode", () => {
 });
 
 describe("fetchBrokeredInstallationToken", () => {
-  it("exchanges the secret for a token + parses the expiry (default broker URL + Bearer secret)", async () => {
+  it("exchanges the secret for a token + parses the expiry (broker URL + Bearer secret)", async () => {
     const { fetchImpl, calls } = captureFetch(Response.json({ token: "ghs_x", installationId: 42, expiresAt: "2026-06-25T09:00:00Z", permissions: { contents: "write" } }));
-    const out = await fetchBrokeredInstallationToken({ ORB_ENROLLMENT_SECRET: "orbsec_x" }, fetchImpl);
+    const out = await fetchBrokeredInstallationToken({ ORB_BROKER_URL: BROKER, ORB_ENROLLMENT_SECRET: "orbsec_x" }, fetchImpl);
     expect(out).toEqual({ token: "ghs_x", installationId: 42, expiresAtMs: Date.parse("2026-06-25T09:00:00Z"), permissions: { contents: "write" } });
-    expect(calls[0]?.url).toBe("https://api.loopover.ai/v1/orb/token");
+    expect(calls[0]?.url).toBe("https://broker.example/v1/orb/token");
     expect((calls[0]?.init?.headers as Record<string, string>).authorization).toBe("Bearer orbsec_x");
     expect(calls[0]?.init?.method).toBe("POST");
     expect(calls[0]?.init?.body).toBeUndefined();
@@ -43,7 +47,7 @@ describe("fetchBrokeredInstallationToken", () => {
 
   it("asks the broker to force-refresh when retrying a stale permission scope", async () => {
     const { fetchImpl, calls } = captureFetch(Response.json({ token: "ghs_x", installationId: 42, expiresAt: "2026-06-25T09:00:00Z" }));
-    await fetchBrokeredInstallationToken({ ORB_ENROLLMENT_SECRET: "orbsec_x" }, fetchImpl, { forceRefresh: true });
+    await fetchBrokeredInstallationToken({ ORB_BROKER_URL: BROKER, ORB_ENROLLMENT_SECRET: "orbsec_x" }, fetchImpl, { forceRefresh: true });
     expect((calls[0]?.init?.headers as Record<string, string>)["content-type"]).toBe("application/json");
     expect(JSON.parse(String(calls[0]?.init?.body))).toEqual({ forceRefresh: true });
   });
@@ -61,7 +65,7 @@ describe("fetchBrokeredInstallationToken", () => {
   it("falls back to the ~50min default when expiresAt is present but unparseable (no NaN into the token cache)", async () => {
     const { fetchImpl } = captureFetch(Response.json({ token: "ghs_z", installationId: 7, expiresAt: "not-a-date" }));
     const before = Date.now();
-    const out = await fetchBrokeredInstallationToken({ ORB_ENROLLMENT_SECRET: "s" }, fetchImpl);
+    const out = await fetchBrokeredInstallationToken({ ORB_BROKER_URL: BROKER, ORB_ENROLLMENT_SECRET: "s" }, fetchImpl);
     expect(Number.isFinite(out.expiresAtMs)).toBe(true); // a malformed expiry must not poison the cache with NaN
     expect(out.expiresAtMs).toBeGreaterThanOrEqual(before + 49 * 60_000);
     expect(out.token).toBe("ghs_z");
@@ -69,7 +73,7 @@ describe("fetchBrokeredInstallationToken", () => {
 
   it("sends an empty Bearer when no secret is set (defensive ?? branch)", async () => {
     const { fetchImpl, calls } = captureFetch(Response.json({ token: "t" }));
-    await fetchBrokeredInstallationToken({}, fetchImpl);
+    await fetchBrokeredInstallationToken({ ORB_BROKER_URL: BROKER }, fetchImpl);
     expect((calls[0]?.init?.headers as Record<string, string>).authorization).toBe("Bearer ");
   });
 
@@ -107,12 +111,12 @@ describe("fetchBrokeredInstallationToken", () => {
 
   it("throws on a non-OK broker response (e.g. 403 installation_not_eligible)", async () => {
     const fetchImpl = (async () => new Response("nope", { status: 403 })) as typeof fetch;
-    await expect(fetchBrokeredInstallationToken({ ORB_ENROLLMENT_SECRET: "s" }, fetchImpl)).rejects.toThrow(/403/);
+    await expect(fetchBrokeredInstallationToken({ ORB_BROKER_URL: BROKER, ORB_ENROLLMENT_SECRET: "s" }, fetchImpl)).rejects.toThrow(/403/);
   });
 
   it("throws when the broker response has no token", async () => {
     const fetchImpl = (async () => Response.json({ installationId: 1 })) as typeof fetch;
-    await expect(fetchBrokeredInstallationToken({ ORB_ENROLLMENT_SECRET: "s" }, fetchImpl)).rejects.toThrow(/did not include a token/);
+    await expect(fetchBrokeredInstallationToken({ ORB_BROKER_URL: BROKER, ORB_ENROLLMENT_SECRET: "s" }, fetchImpl)).rejects.toThrow(/did not include a token/);
   });
 });
 
@@ -131,7 +135,7 @@ describe("fetchBrokeredInstallationToken samples clock skew from the broker resp
         { token: "ghs_x", installationId: 42, expiresAt: "2026-06-25T09:00:00Z" },
         { headers: { date: "Mon, 06 Jul 2026 12:00:00 GMT" } },
       )) as typeof fetch;
-    await fetchBrokeredInstallationToken({ ORB_ENROLLMENT_SECRET: "s" }, fetchImpl);
+    await fetchBrokeredInstallationToken({ ORB_BROKER_URL: BROKER, ORB_ENROLLMENT_SECRET: "s" }, fetchImpl);
     expect(clockSkewSecondsSample()).toBe(300); // 5 minutes ahead of the broker's clock
   });
 
@@ -139,17 +143,17 @@ describe("fetchBrokeredInstallationToken samples clock skew from the broker resp
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-07-06T12:00:00.000Z"));
     const fetchImpl = (async () => new Response("nope", { status: 403, headers: { date: "Mon, 06 Jul 2026 12:02:00 GMT" } })) as typeof fetch;
-    await expect(fetchBrokeredInstallationToken({ ORB_ENROLLMENT_SECRET: "s" }, fetchImpl)).rejects.toThrow(/403/);
+    await expect(fetchBrokeredInstallationToken({ ORB_BROKER_URL: BROKER, ORB_ENROLLMENT_SECRET: "s" }, fetchImpl)).rejects.toThrow(/403/);
     expect(clockSkewSecondsSample()).toBe(-120); // 2 minutes behind, even though the exchange itself failed
   });
 });
 
 describe("fetchBrokeredStoredSecret (#8202)", () => {
-  it("exchanges the tenant secret token for a stored secret (default broker URL + Bearer token)", async () => {
+  it("exchanges the tenant secret token for a stored secret (broker URL + Bearer token)", async () => {
     const { fetchImpl, calls } = captureFetch(Response.json({ secretValue: "postgres://tenant-acme:hunter2@neon/acme", secretType: "tenant_db_credential" }));
-    const out = await fetchBrokeredStoredSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "orbsec_x" }, fetchImpl);
+    const out = await fetchBrokeredStoredSecret({ ORB_BROKER_URL: BROKER, LOOPOVER_TENANT_SECRET_TOKEN: "orbsec_x" }, fetchImpl);
     expect(out).toEqual({ secretValue: "postgres://tenant-acme:hunter2@neon/acme", secretType: "tenant_db_credential" });
-    expect(calls[0]?.url).toBe("https://api.loopover.ai/v1/orb/token");
+    expect(calls[0]?.url).toBe("https://broker.example/v1/orb/token");
     expect((calls[0]?.init?.headers as Record<string, string>).authorization).toBe("Bearer orbsec_x");
     expect(calls[0]?.init?.method).toBe("POST");
   });
@@ -169,31 +173,31 @@ describe("fetchBrokeredStoredSecret (#8202)", () => {
 
   it("sends an empty Bearer when no token is set (defensive ?? branch)", async () => {
     const { fetchImpl, calls } = captureFetch(Response.json({ secretValue: "v", secretType: "t" }));
-    await fetchBrokeredStoredSecret({}, fetchImpl);
+    await fetchBrokeredStoredSecret({ ORB_BROKER_URL: BROKER }, fetchImpl);
     expect((calls[0]?.init?.headers as Record<string, string>).authorization).toBe("Bearer ");
   });
 
   it("defaults secretType to an empty string when the broker response omits it (defensive ?? branch)", async () => {
     const { fetchImpl } = captureFetch(Response.json({ secretValue: "v" }));
-    const out = await fetchBrokeredStoredSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "s" }, fetchImpl);
+    const out = await fetchBrokeredStoredSecret({ ORB_BROKER_URL: BROKER, LOOPOVER_TENANT_SECRET_TOKEN: "s" }, fetchImpl);
     expect(out).toEqual({ secretValue: "v", secretType: "" });
   });
 
   it("throws on a non-OK broker response (e.g. 401 invalid_enrollment)", async () => {
     const fetchImpl = (async () => new Response("nope", { status: 401 })) as typeof fetch;
-    await expect(fetchBrokeredStoredSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "s" }, fetchImpl)).rejects.toThrow(/401/);
+    await expect(fetchBrokeredStoredSecret({ ORB_BROKER_URL: BROKER, LOOPOVER_TENANT_SECRET_TOKEN: "s" }, fetchImpl)).rejects.toThrow(/401/);
   });
 
   it("throws when the broker response has no secretValue", async () => {
     const fetchImpl = (async () => Response.json({ secretType: "tenant_db_credential" })) as typeof fetch;
-    await expect(fetchBrokeredStoredSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "s" }, fetchImpl)).rejects.toThrow(/did not include a secretValue/);
+    await expect(fetchBrokeredStoredSecret({ ORB_BROKER_URL: BROKER, LOOPOVER_TENANT_SECRET_TOKEN: "s" }, fetchImpl)).rejects.toThrow(/did not include a secretValue/);
   });
 });
 
 describe("registerOrbRelayTarget", () => {
   it("skips unless broker mode AND a public origin are configured", async () => {
     expect(await registerOrbRelayTarget({})).toEqual({ status: "skipped" }); // not broker mode
-    expect(await registerOrbRelayTarget({ ORB_ENROLLMENT_SECRET: "s" })).toEqual({ status: "skipped" }); // no PUBLIC_API_ORIGIN
+    expect(await registerOrbRelayTarget({ ORB_BROKER_URL: BROKER, ORB_ENROLLMENT_SECRET: "s" })).toEqual({ status: "skipped" }); // no PUBLIC_API_ORIGIN
   });
 
   it("POSTs the relay URL (origin + /v1/orb/relay) to the broker with the enrollment secret; trailing slashes stripped", async () => {
@@ -204,10 +208,13 @@ describe("registerOrbRelayTarget", () => {
     expect(JSON.parse(String(calls[0]?.init?.body))).toEqual({ relayUrl: "https://me.example/v1/orb/relay", mode: "push" }); // PUBLIC_API_ORIGIN trailing slash stripped
   });
 
-  it("uses the default broker base when ORB_BROKER_URL is unset", async () => {
+  it("fails without fetching when ORB_BROKER_URL is unset: the hosted broker it once defaulted to is retired", async () => {
     const { fetchImpl, calls } = captureFetch(new Response("ok"));
-    await registerOrbRelayTarget({ ORB_ENROLLMENT_SECRET: "s", PUBLIC_API_ORIGIN: "https://me.example" }, fetchImpl);
-    expect(calls[0]?.url).toBe("https://api.loopover.ai/v1/orb/relay/register");
+    expect(await registerOrbRelayTarget({ ORB_ENROLLMENT_SECRET: "s", PUBLIC_API_ORIGIN: "https://me.example" }, fetchImpl)).toEqual({
+      status: "failed",
+      reason: MISSING_ORB_BROKER_URL_MESSAGE,
+    });
+    expect(calls).toHaveLength(0);
   });
 
   it("fails closed without registering when the broker URL is unsafe", async () => {
@@ -219,7 +226,7 @@ describe("registerOrbRelayTarget", () => {
   });
 
   it("returns failed on a non-ok response or a thrown fetch (never blocks boot)", async () => {
-    const cfg = { ORB_ENROLLMENT_SECRET: "s", PUBLIC_API_ORIGIN: "https://me.example" };
+    const cfg = { ORB_BROKER_URL: BROKER, ORB_ENROLLMENT_SECRET: "s", PUBLIC_API_ORIGIN: "https://me.example" };
     expect(await registerOrbRelayTarget(cfg, (async () => new Response("no", { status: 403 })) as typeof fetch)).toEqual({ status: "failed", reason: "http_403" });
     expect(await registerOrbRelayTarget(cfg, (async () => { throw new Error("down"); }) as typeof fetch)).toEqual({ status: "failed", reason: "down" });
   });
@@ -227,12 +234,12 @@ describe("registerOrbRelayTarget", () => {
   it("pull mode (ORB_RELAY_MODE=pull) registers with NO relay URL and works without a public origin (NAT/tailnet)", async () => {
     const { fetchImpl, calls } = captureFetch(new Response("ok"));
     // No PUBLIC_API_ORIGIN — push would skip, but pull doesn't need an inbound URL.
-    expect(await registerOrbRelayTarget({ ORB_ENROLLMENT_SECRET: "s", ORB_RELAY_MODE: "pull" }, fetchImpl)).toEqual({ status: "registered" });
+    expect(await registerOrbRelayTarget({ ORB_BROKER_URL: BROKER, ORB_ENROLLMENT_SECRET: "s", ORB_RELAY_MODE: "pull" }, fetchImpl)).toEqual({ status: "registered" });
     expect(JSON.parse(String(calls[0]?.init?.body))).toEqual({ relayUrl: "", mode: "pull" });
   });
 
   it("surfaces a sanitized error/message hint from a JSON failure body without leaking raw bytes", async () => {
-    const cfg = { ORB_ENROLLMENT_SECRET: "s", PUBLIC_API_ORIGIN: "https://me.example" };
+    const cfg = { ORB_BROKER_URL: BROKER, ORB_ENROLLMENT_SECRET: "s", PUBLIC_API_ORIGIN: "https://me.example" };
     const errBody = (async () => Response.json({ error: "database unavailable" }, { status: 500 })) as typeof fetch;
     expect(await registerOrbRelayTarget(cfg, errBody)).toEqual({ status: "failed", reason: "http_500: database unavailable" });
 
@@ -245,7 +252,7 @@ describe("registerOrbRelayTarget", () => {
   });
 
   it("falls back to the bare status when the failure body is not JSON or has no error/message string", async () => {
-    const cfg = { ORB_ENROLLMENT_SECRET: "s", PUBLIC_API_ORIGIN: "https://me.example" };
+    const cfg = { ORB_BROKER_URL: BROKER, ORB_ENROLLMENT_SECRET: "s", PUBLIC_API_ORIGIN: "https://me.example" };
     expect(await registerOrbRelayTarget(cfg, (async () => new Response("", { status: 502 })) as typeof fetch)).toEqual({ status: "failed", reason: "http_502" });
     expect(await registerOrbRelayTarget(cfg, (async () => new Response("<html>gateway error</html>", { status: 502 })) as typeof fetch)).toEqual({
       status: "failed",
@@ -258,14 +265,14 @@ describe("registerOrbRelayTarget", () => {
   });
 
   it("truncates an overlong error hint instead of logging an unbounded body", async () => {
-    const cfg = { ORB_ENROLLMENT_SECRET: "s", PUBLIC_API_ORIGIN: "https://me.example" };
+    const cfg = { ORB_BROKER_URL: BROKER, ORB_ENROLLMENT_SECRET: "s", PUBLIC_API_ORIGIN: "https://me.example" };
     const longMessage = "x".repeat(500);
     const result = await registerOrbRelayTarget(cfg, (async () => Response.json({ error: longMessage }, { status: 500 })) as typeof fetch);
     expect(result.reason).toBe(`http_500: ${"x".repeat(200)}`);
   });
 
   it("does not read relay registration failure bodies whose Content-Length exceeds the diagnostic cap", async () => {
-    const cfg = { ORB_ENROLLMENT_SECRET: "s", PUBLIC_API_ORIGIN: "https://me.example" };
+    const cfg = { ORB_BROKER_URL: BROKER, ORB_ENROLLMENT_SECRET: "s", PUBLIC_API_ORIGIN: "https://me.example" };
     let canceled = false;
     const body = new ReadableStream<Uint8Array>({
       pull(controller) {
@@ -292,13 +299,13 @@ describe("registerOrbRelayTarget", () => {
 
 
   it("falls back to the bare status when the diagnostic response has no body", async () => {
-    const cfg = { ORB_ENROLLMENT_SECRET: "s", PUBLIC_API_ORIGIN: "https://me.example" };
+    const cfg = { ORB_BROKER_URL: BROKER, ORB_ENROLLMENT_SECRET: "s", PUBLIC_API_ORIGIN: "https://me.example" };
     const result = await registerOrbRelayTarget(cfg, (async () => new Response(null, { status: 500 })) as typeof fetch);
     expect(result).toEqual({ status: "failed", reason: "http_500" });
   });
 
   it("truncates and cancels a single oversized diagnostic stream chunk", async () => {
-    const cfg = { ORB_ENROLLMENT_SECRET: "s", PUBLIC_API_ORIGIN: "https://me.example" };
+    const cfg = { ORB_BROKER_URL: BROKER, ORB_ENROLLMENT_SECRET: "s", PUBLIC_API_ORIGIN: "https://me.example" };
     let canceled = false;
     const body = new ReadableStream<Uint8Array>({
       pull(controller) {
@@ -316,7 +323,7 @@ describe("registerOrbRelayTarget", () => {
   });
 
   it("stream-reads at most the relay registration diagnostic cap and cancels the remainder", async () => {
-    const cfg = { ORB_ENROLLMENT_SECRET: "s", PUBLIC_API_ORIGIN: "https://me.example" };
+    const cfg = { ORB_BROKER_URL: BROKER, ORB_ENROLLMENT_SECRET: "s", PUBLIC_API_ORIGIN: "https://me.example" };
     let pulls = 0;
     let canceled = false;
     const boundedJson = '{"error":"bounded_broker_error"}';
@@ -348,7 +355,7 @@ describe("registerOrbRelayTargetWithRetry", () => {
   it("attempts, marks registered on success, and never attempts again", async () => {
     const state = createOrbRelayRegistrationState();
     const { fetchImpl, calls } = captureFetch(new Response("ok"));
-    const cfg = { ORB_ENROLLMENT_SECRET: "s", PUBLIC_API_ORIGIN: "https://me.example" };
+    const cfg = { ORB_BROKER_URL: BROKER, ORB_ENROLLMENT_SECRET: "s", PUBLIC_API_ORIGIN: "https://me.example" };
 
     const first = await registerOrbRelayTargetWithRetry(cfg, state, 1_000, fetchImpl);
     expect(first).toEqual({ status: "registered" });
@@ -361,7 +368,7 @@ describe("registerOrbRelayTargetWithRetry", () => {
 
   it("backs off after a failure and only retries once the backoff window elapses", async () => {
     const state = createOrbRelayRegistrationState();
-    const cfg = { ORB_ENROLLMENT_SECRET: "s", PUBLIC_API_ORIGIN: "https://me.example" };
+    const cfg = { ORB_BROKER_URL: BROKER, ORB_ENROLLMENT_SECRET: "s", PUBLIC_API_ORIGIN: "https://me.example" };
     const failThenSucceed = (async () => new Response("no", { status: 500 })) as typeof fetch;
 
     const first = await registerOrbRelayTargetWithRetry(cfg, state, 0, failThenSucceed);
@@ -391,7 +398,7 @@ describe("registerOrbRelayTargetWithRetry", () => {
 
   it("passes through a skipped result from the underlying attempt (e.g. push mode with no public origin) without arming backoff", async () => {
     const state = createOrbRelayRegistrationState();
-    const result = await registerOrbRelayTargetWithRetry({ ORB_ENROLLMENT_SECRET: "s" }, state, 500);
+    const result = await registerOrbRelayTargetWithRetry({ ORB_BROKER_URL: BROKER, ORB_ENROLLMENT_SECRET: "s" }, state, 500);
     expect(result).toEqual({ status: "skipped" });
     // skipped still counts as an attempt (it went through the backoff gate), but never registers.
     expect(state.registered).toBe(false);
@@ -402,7 +409,7 @@ describe("registerOrbRelayTargetWithRetry", () => {
 
   it("grows the consecutive-failure streak across repeated failures and resets it to 0 on the next success", async () => {
     const state = createOrbRelayRegistrationState();
-    const cfg = { ORB_ENROLLMENT_SECRET: "s", PUBLIC_API_ORIGIN: "https://me.example" };
+    const cfg = { ORB_BROKER_URL: BROKER, ORB_ENROLLMENT_SECRET: "s", PUBLIC_API_ORIGIN: "https://me.example" };
     const failing = (async () => new Response("no", { status: 500 })) as typeof fetch;
 
     let nowMs = 0;
@@ -423,7 +430,7 @@ describe("registerOrbRelayTargetWithRetry", () => {
 
   it("counts a thrown fetch (not just a non-ok response) towards the consecutive-failure streak", async () => {
     const state = createOrbRelayRegistrationState();
-    const cfg = { ORB_ENROLLMENT_SECRET: "s", PUBLIC_API_ORIGIN: "https://me.example" };
+    const cfg = { ORB_BROKER_URL: BROKER, ORB_ENROLLMENT_SECRET: "s", PUBLIC_API_ORIGIN: "https://me.example" };
     const throwing = (async () => {
       throw new Error("network down");
     }) as typeof fetch;
@@ -451,12 +458,12 @@ describe("drainOrbRelay (pull-mode drain)", () => {
         ],
       }),
     );
-    const out = await drainOrbRelay({ ORB_ENROLLMENT_SECRET: "s" }, ["prev-1"], fetchImpl);
+    const out = await drainOrbRelay({ ORB_BROKER_URL: BROKER, ORB_ENROLLMENT_SECRET: "s" }, ["prev-1"], fetchImpl);
     expect(out).toEqual([
       { deliveryId: "d1", eventName: "pull_request", rawBody: "{\"a\":1}", kind: "config_push" },
       { deliveryId: "d2", eventName: "check_suite", rawBody: "{}", kind: "github_webhook" }, // #7523 fallback
     ]);
-    expect(calls[0]?.url).toBe("https://api.loopover.ai/v1/orb/relay/pull");
+    expect(calls[0]?.url).toBe("https://broker.example/v1/orb/relay/pull");
     expect((calls[0]?.init?.headers as Record<string, string>).authorization).toBe("Bearer s");
     expect(JSON.parse(String(calls[0]?.init?.body))).toEqual({ ack: ["prev-1"] });
     expect(counterValue("loopover_orb_relay_malformed_events_total")).toBe(1);
@@ -467,13 +474,13 @@ describe("drainOrbRelay (pull-mode drain)", () => {
   });
 
   it("tolerates a missing events array (?? [] arm)", async () => {
-    expect(await drainOrbRelay({ ORB_ENROLLMENT_SECRET: "s" }, [], (async () => Response.json({})) as typeof fetch)).toEqual([]);
+    expect(await drainOrbRelay({ ORB_BROKER_URL: BROKER, ORB_ENROLLMENT_SECRET: "s" }, [], (async () => Response.json({})) as typeof fetch)).toEqual([]);
   });
 
   it("throws on non-ok / thrown / unsafe-URL so the monitor does not record false progress", async () => {
-    await expect(drainOrbRelay({ ORB_ENROLLMENT_SECRET: "s" }, [], (async () => new Response("no", { status: 403 })) as typeof fetch)).rejects.toThrow("orb_relay_drain_http_403");
-    await expect(drainOrbRelay({ ORB_ENROLLMENT_SECRET: "s" }, [], (async () => { throw new Error("down"); }) as typeof fetch)).rejects.toThrow("down");
+    await expect(drainOrbRelay({ ORB_BROKER_URL: BROKER, ORB_ENROLLMENT_SECRET: "s" }, [], (async () => new Response("no", { status: 403 })) as typeof fetch)).rejects.toThrow("orb_relay_drain_http_403");
+    await expect(drainOrbRelay({ ORB_BROKER_URL: BROKER, ORB_ENROLLMENT_SECRET: "s" }, [], (async () => { throw new Error("down"); }) as typeof fetch)).rejects.toThrow("down");
     await expect(drainOrbRelay({ ORB_ENROLLMENT_SECRET: "s", ORB_BROKER_URL: "http://broker.example" }, [], (async () => { throw new Error("unsafe should not fetch"); }) as typeof fetch)).rejects.toThrow(/must use https/);
-    await expect(drainOrbRelay({ ORB_ENROLLMENT_SECRET: "s" }, [], (async () => Promise.reject("down")) as typeof fetch)).rejects.toThrow("orb_relay_drain_failed");
+    await expect(drainOrbRelay({ ORB_BROKER_URL: BROKER, ORB_ENROLLMENT_SECRET: "s" }, [], (async () => Promise.reject("down")) as typeof fetch)).rejects.toThrow("orb_relay_drain_failed");
   });
 });

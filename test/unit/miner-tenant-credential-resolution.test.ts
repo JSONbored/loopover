@@ -7,6 +7,10 @@
 // still say "Secret", matching src/orb/broker-client.ts's own naming for the function this duplicates.
 import { describe, expect, it, vi } from "vitest";
 import { fetchTenantSecret, resolveTenantSecret } from "../../packages/loopover-miner/lib/tenant-credential-resolution";
+import { MISSING_ORB_BROKER_URL_MESSAGE } from "@loopover/contract/orb-broker";
+
+/** ORB_BROKER_URL has no default since the hosted broker retired, so every exchange here names one. */
+const BROKER = "https://broker.example";
 
 /** A fetch stub that records the URL + init and returns a fixed response. */
 function captureFetch(resp: Response): { fetchImpl: typeof fetch; calls: { url: string; init?: RequestInit | undefined }[] } {
@@ -19,11 +23,11 @@ function captureFetch(resp: Response): { fetchImpl: typeof fetch; calls: { url: 
 }
 
 describe("fetchTenantSecret (#8246)", () => {
-  it("exchanges the tenant secret token for a stored secret (default broker URL + Bearer token)", async () => {
+  it("exchanges the tenant secret token for a stored secret (broker URL + Bearer token)", async () => {
     const { fetchImpl, calls } = captureFetch(Response.json({ secretValue: "postgres://tenant-acme:hunter2@neon/acme", secretType: "tenant_db_credential" }));
-    const out = await fetchTenantSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "orbsec_x" }, fetchImpl);
+    const out = await fetchTenantSecret({ ORB_BROKER_URL: BROKER, LOOPOVER_TENANT_SECRET_TOKEN: "orbsec_x" }, fetchImpl);
     expect(out).toEqual({ secretValue: "postgres://tenant-acme:hunter2@neon/acme", secretType: "tenant_db_credential" });
-    expect(calls[0]?.url).toBe("https://api.loopover.ai/v1/orb/token");
+    expect(calls[0]?.url).toBe("https://broker.example/v1/orb/token");
     expect((calls[0]?.init?.headers as Record<string, string>).authorization).toBe("Bearer orbsec_x");
     expect(calls[0]?.init?.method).toBe("POST");
   });
@@ -58,24 +62,24 @@ describe("fetchTenantSecret (#8246)", () => {
 
   it("sends an empty Bearer when no token is set (defensive ?? branch)", async () => {
     const { fetchImpl, calls } = captureFetch(Response.json({ secretValue: "v", secretType: "t" }));
-    await fetchTenantSecret({}, fetchImpl);
+    await fetchTenantSecret({ ORB_BROKER_URL: BROKER }, fetchImpl);
     expect((calls[0]?.init?.headers as Record<string, string>).authorization).toBe("Bearer ");
   });
 
   it("defaults secretType to an empty string when the broker response omits it (defensive ?? branch)", async () => {
     const { fetchImpl } = captureFetch(Response.json({ secretValue: "v" }));
-    const out = await fetchTenantSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "s" }, fetchImpl);
+    const out = await fetchTenantSecret({ ORB_BROKER_URL: BROKER, LOOPOVER_TENANT_SECRET_TOKEN: "s" }, fetchImpl);
     expect(out).toEqual({ secretValue: "v", secretType: "" });
   });
 
   it("throws on a non-OK broker response (e.g. 401 invalid_enrollment)", async () => {
     const fetchImpl = (async () => new Response("nope", { status: 401 })) as typeof fetch;
-    await expect(fetchTenantSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "s" }, fetchImpl)).rejects.toThrow(/401/);
+    await expect(fetchTenantSecret({ ORB_BROKER_URL: BROKER, LOOPOVER_TENANT_SECRET_TOKEN: "s" }, fetchImpl)).rejects.toThrow(/401/);
   });
 
   it("throws when the broker response has no secretValue", async () => {
     const fetchImpl = (async () => Response.json({ secretType: "tenant_db_credential" })) as typeof fetch;
-    await expect(fetchTenantSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "s" }, fetchImpl)).rejects.toThrow(/did not include a secretValue/);
+    await expect(fetchTenantSecret({ ORB_BROKER_URL: BROKER, LOOPOVER_TENANT_SECRET_TOKEN: "s" }, fetchImpl)).rejects.toThrow(/did not include a secretValue/);
   });
 });
 
@@ -96,7 +100,7 @@ describe("resolveTenantSecret (#8246)", () => {
 
   it("returns the real exchanged secret when a token is set and the exchange succeeds", async () => {
     const { fetchImpl } = captureFetch(Response.json({ secretValue: "postgres://tenant-acme@neon/acme", secretType: "tenant_db_credential" }));
-    const out = await resolveTenantSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "orbsec_x" }, fetchImpl);
+    const out = await resolveTenantSecret({ ORB_BROKER_URL: BROKER, LOOPOVER_TENANT_SECRET_TOKEN: "orbsec_x" }, fetchImpl);
     expect(out).toEqual({ secretValue: "postgres://tenant-acme@neon/acme", secretType: "tenant_db_credential" });
   });
 
@@ -104,7 +108,7 @@ describe("resolveTenantSecret (#8246)", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const fetchImpl = (async () => new Response("nope", { status: 503 })) as typeof fetch;
 
-    const out = await resolveTenantSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "orbsec_x" }, fetchImpl);
+    const out = await resolveTenantSecret({ ORB_BROKER_URL: BROKER, LOOPOVER_TENANT_SECRET_TOKEN: "orbsec_x" }, fetchImpl);
 
     expect(out).toBeNull();
     expect(warn).toHaveBeenCalledTimes(1);
@@ -114,13 +118,26 @@ describe("resolveTenantSecret (#8246)", () => {
     warn.mockRestore();
   });
 
+  it("returns null without fetching when a token is set but ORB_BROKER_URL is not, logging why", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const fetchImpl = vi.fn();
+
+    const out = await resolveTenantSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "orbsec_x" }, fetchImpl as unknown as typeof fetch);
+
+    expect(out).toBeNull();
+    expect(fetchImpl).not.toHaveBeenCalled();
+    const logged = JSON.parse((warn.mock.calls[0] as [string])[0]) as { message: string };
+    expect(logged.message).toBe(MISSING_ORB_BROKER_URL_MESSAGE);
+    warn.mockRestore();
+  });
+
   it("swallows a non-Error rejection from the exchange too", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const fetchImpl = (async () => {
       throw "a plain string rejection";
     }) as unknown as typeof fetch;
 
-    const out = await resolveTenantSecret({ LOOPOVER_TENANT_SECRET_TOKEN: "orbsec_x" }, fetchImpl);
+    const out = await resolveTenantSecret({ ORB_BROKER_URL: BROKER, LOOPOVER_TENANT_SECRET_TOKEN: "orbsec_x" }, fetchImpl);
 
     expect(out).toBeNull();
     const logged = JSON.parse((warn.mock.calls[0] as [string])[0]) as { message: string };

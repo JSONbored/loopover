@@ -4,10 +4,13 @@
 // Why a crawl: the app is a TanStack Start SSR build (Nitro, cloudflare-module preset). Nitro's own prerenderer
 // renders nothing under @lovable.dev/vite-tanstack-config, and TanStack Start's needs a Node server bundle the
 // Cloudflare preset does not produce. So this runs the BUILT Worker in workerd -- several `wrangler dev --local`
-// instances, since each renders one request at a time -- and fetches every page from it: the sitemap, every
-// docs page in content/docs, every operation in public/openapi.json, and every internal link those pages
-// render. A page is written as <path>.html (/ as index.html), which Workers' default html_handling serves at
-// <path> with no redirect, and an unknown path's render becomes 404.html for not_found_handling.
+// instances, since each renders one request at a time -- and fetches every page from it: every static route in
+// src/routes, every docs page in content/docs, every operation in public/openapi.json, and every internal link
+// those pages render. A page is written as <path>.html (/ as index.html), which Workers' default html_handling
+// serves at <path> with no redirect, and an unknown path's render becomes 404.html for not_found_handling.
+//
+// sitemap.xml is written from the same crawl (src/lib/sitemap.ts): every rendered page's canonical URL, so the
+// sitemap lists exactly the pages the site serves and cannot drift from them.
 //
 // Any internal link that does not render, or a page that embeds the local origin, fails the run: a link to a
 // removed page cannot ship.
@@ -33,6 +36,8 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
+
+import { canonicalUrlOf, sitemapXml } from "../src/lib/sitemap.ts";
 
 const APP_DIR = resolve(import.meta.dirname, "..");
 const CLIENT_DIR = join(APP_DIR, "dist/client");
@@ -192,10 +197,6 @@ function seedPaths(): string[] {
       .filter(Boolean);
     paths.add(`/${segments.join("/")}`);
   }
-  const sitemap = readFileSync(join(APP_DIR, "public/sitemap.xml"), "utf8");
-  for (const match of sitemap.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)) {
-    paths.add(normalize(new URL(match[1]!).pathname) ?? "/");
-  }
   for (const file of readdirSync(join(APP_DIR, "content/docs"))) {
     if (file.endsWith(".mdx")) paths.add(`/docs/${file.slice(0, -".mdx".length)}`);
   }
@@ -256,6 +257,7 @@ async function main(): Promise<void> {
   process.on("SIGTERM", () => process.exit(143));
 
   const failures: string[] = [];
+  const sitemapUrls = new Set<string>();
   let written = 0;
   try {
     await Promise.all(servers.map(({ origin, child, log }) => waitReady(origin, child, log)));
@@ -291,6 +293,12 @@ async function main(): Promise<void> {
       const file = fileFor(path);
       if (!file) {
         failures.push(`unsafe path ${path}`);
+        return;
+      }
+      try {
+        sitemapUrls.add(canonicalUrlOf(path, html));
+      } catch (error) {
+        failures.push(`canonical ${path}: ${(error as Error).message}`);
         return;
       }
       mkdirSync(dirname(join(CLIENT_DIR, file)), { recursive: true });
@@ -339,8 +347,10 @@ async function main(): Promise<void> {
       writeFileSync(join(CLIENT_DIR, "404.html"), notFoundHtml);
     }
 
+    writeFileSync(join(CLIENT_DIR, "sitemap.xml"), sitemapXml(sitemapUrls));
     console.log(
-      `prerender: ${written} pages written (${seeds.length} seeded, ${seen.size} discovered)`,
+      `prerender: ${written} pages written (${seeds.length} seeded, ${seen.size} discovered), ` +
+        `${sitemapUrls.size} canonical URLs in sitemap.xml`,
     );
   } finally {
     stopAll();
@@ -352,8 +362,12 @@ async function main(): Promise<void> {
     for (const line of failures.slice(0, 50)) console.error(`  ${line}`);
     process.exit(1);
   }
-  if (!existsSync(join(CLIENT_DIR, "index.html")) || !existsSync(join(CLIENT_DIR, "404.html"))) {
-    console.error("prerender: index.html or 404.html was not written");
+  if (
+    !existsSync(join(CLIENT_DIR, "index.html")) ||
+    !existsSync(join(CLIENT_DIR, "404.html")) ||
+    !existsSync(join(CLIENT_DIR, "sitemap.xml"))
+  ) {
+    console.error("prerender: index.html, 404.html or sitemap.xml was not written");
     process.exit(1);
   }
   writeFileSync(GENERATED_CONFIG, `${JSON.stringify(deploy, null, 2)}\n`);

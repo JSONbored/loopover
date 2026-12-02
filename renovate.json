@@ -2,7 +2,8 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended",
-    ":dependencyDashboard",
+    "security:only-security-updates",
+    ":disableDependencyDashboard",
     ":semanticCommits",
     ":semanticCommitTypeAll(chore)",
     ":semanticCommitScope(deps)",
@@ -10,8 +11,6 @@
   ],
   "assignees": ["JSONbored"],
   "branchPrefix": "renovate/",
-  "dependencyDashboardApproval": true,
-  "dependencyDashboardTitle": "Dependency Dashboard",
   "enabledManagers": ["npm", "github-actions"],
   "minimumReleaseAge": "3 days",
   "packageRules": [
